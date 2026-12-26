@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant | Twiggy Genie</title>
+    <meta name="description" content="View menu, photos and reviews. Order online.">
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+<script>window.FH_ROOT = '../';</script>
+
+<main class="page" style="padding-top:0">
+    <div id="rdRoot">
+        <div class="rd-banner" style="height:220px;background:#eee"></div>
+
+        <div class="container" style="padding:1.5rem 0">
+            <div class="sk sk-line w40"></div>
+            <div class="sk sk-line w70"></div>
+            <div class="sk sk-line w50"></div>
+        </div>
+    </div>
+</main>
+
+<script defer src="../js/config.js"></script>
+<script defer src="../js/api.js"></script>
+<script defer src="../js/auth.js"></script>
+<script defer src="../js/app.js"></script>
+<script defer src="../js/restaurant-details.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof initLayout === 'function') initLayout({ active: 'restaurants', title: 'Restaurant' });
+  });
+</script>
+</body>
+</html>

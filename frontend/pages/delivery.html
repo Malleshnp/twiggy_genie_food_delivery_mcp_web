@@ -1,0 +1,287 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f6f8">
+  <title>Twiggy Genie | Delivery Partner</title>
+  <link rel="stylesheet" href="../css/delivery.css">
+  <script src="../js/config.js"></script>
+  <script type="module" src="../js/delivery.js"></script>
+</head>
+<body>
+  <main class="app-shell">
+
+    <!-- HEADER -->
+    <header class="top-header">
+      <a href="profile.html" class="rider-identity" title="Open Profile" style="text-decoration:none;color:inherit;cursor:pointer;">
+        <div class="avatar" id="riderAvatar">R</div>
+        <div class="rider-info">
+          <strong id="riderName">Rider</strong>
+          <span id="gpsStatus" class="gps-status gps-off">
+            <i></i> GPS Off
+          </span>
+        </div>
+      </a>
+
+      <div class="header-stats">
+        <strong id="headerEarnings">₹0.00</strong>
+        <span><b id="headerTrips">0</b> Trips</span>
+      </div>
+
+      <button class="duty-toggle" id="dutyToggle" aria-pressed="false">
+        <span class="duty-dot"></span>
+        <span id="dutyLabel">Offline</span>
+      </button>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <section class="content-area">
+
+      <div class="welcome-row">
+        <div>
+          <p class="eyebrow">🍔 TWIGGY GENIE · DELIVERY PARTNER</p>
+          <h1>My Dashboard</h1>
+          <p class="muted" id="todayDate">Your daily delivery activity</p>
+        </div>
+      </div>
+
+      <!-- SUMMARY -->
+      <section class="summary-grid">
+        <article class="summary-card">
+          <span class="summary-icon orange">₹</span>
+          <div>
+            <p>Today's Earnings</p>
+            <h2 id="todayEarnings">₹0.00</h2>
+          </div>
+        </article>
+
+        <article class="summary-card">
+          <span class="summary-icon green">✓</span>
+          <div>
+            <p>Completed Trips</p>
+            <h2 id="completedTrips">0</h2>
+          </div>
+        </article>
+
+        <article class="summary-card">
+          <span class="summary-icon blue">◷</span>
+          <div>
+            <p>Active Delivery</p>
+            <h2 id="activeCount">0</h2>
+          </div>
+        </article>
+
+        <article class="summary-card">
+          <span class="summary-icon purple">↗</span>
+          <div>
+            <p>Availability</p>
+            <h2 id="availabilityText">Offline</h2>
+          </div>
+        </article>
+      </section>
+
+      <!-- GPS ERROR / STATUS -->
+      <div class="notice hidden" id="gpsNotice" role="status"></div>
+
+      <!-- TABS -->
+      <nav class="tab-bar" aria-label="Delivery sections">
+        <button class="tab active" data-tab="available">
+          Active / Available
+          <span class="tab-count" id="availableCount">0</span>
+        </button>
+        <button class="tab" data-tab="completed">
+          Completed Today
+          <span class="tab-count" id="completedCount">0</span>
+        </button>
+      </nav>
+
+      <!-- AVAILABLE / ACTIVE VIEW -->
+      <section id="availableView" class="tab-view">
+
+        <!-- OFFLINE EMPTY STATE -->
+        <div class="empty-state" id="offlineState">
+          <div class="empty-icon">◉</div>
+          <h3>You are Offline</h3>
+          <p>Go Online to start receiving delivery requests.</p>
+          <button class="primary-btn" id="goOnlineBtn">Go Online</button>
+        </div>
+
+        <!-- ONLINE EMPTY STATE -->
+        <div class="empty-state hidden" id="waitingState">
+          <div class="empty-icon">⌁</div>
+          <h3>Waiting for orders</h3>
+          <p>You're online. New delivery requests will appear here.</p>
+        </div>
+
+        <!-- REQUEST FEED -->
+        <div id="requestFeed" class="request-feed"></div>
+
+        <!-- ACTIVE DELIVERY -->
+        <section id="activeDelivery" class="active-delivery hidden">
+        <div id="additionalOrdersList"></div>
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">CURRENT DELIVERY</p>
+              <h2 id="activeOrderId">Order #ORD-1001</h2>
+            </div>
+            <span class="status-pill assigned" id="activeStatus">Assigned</span>
+          </div>
+
+          <div class="earning-strip">
+            <div>
+              <span>Your delivery earning</span>
+              <strong id="activeEarning">₹45.00</strong>
+            </div>
+            <div class="distance-pill" id="distanceEta">Calculating route...</div>
+          </div>
+
+          <!-- PAYMENT STATUS -->
+          <div class="payment-banner paid" id="paymentBanner">
+            PAID ONLINE — DO NOT COLLECT CASH
+          </div>
+
+          <!-- DELIVERY STEPS -->
+          <div class="stepper" id="deliveryStepper">
+            <div class="step active" data-step="1">
+              <span>1</span>
+              <small>Go to Pickup</small>
+            </div>
+            <div class="step-line"></div>
+            <div class="step" data-step="2">
+              <span>2</span>
+              <small>Picked Up</small>
+            </div>
+            <div class="step-line"></div>
+            <div class="step" data-step="3">
+              <span>3</span>
+              <small>Delivered</small>
+            </div>
+          </div>
+
+          <!-- PICKUP AND DROP -->
+          <div class="route-card">
+
+            <article class="route-node">
+              <div class="route-marker pickup-marker"></div>
+              <div class="route-details">
+                <span class="route-label">PICKUP FROM RESTAURANT</span>
+                <h3 id="restaurantName">Restaurant Name</h3>
+                <p id="restaurantAddress">Restaurant address</p>
+                <div class="contact-actions">
+                  <a class="secondary-btn" id="restaurantNavigate" href="#" target="_blank" rel="noopener">↗ Navigate</a>
+                  <a class="secondary-btn" id="restaurantCall" href="#">☎ Call Restaurant</a>
+                </div>
+              </div>
+            </article>
+
+            <div class="route-connector"></div>
+
+            <article class="route-node">
+              <div class="route-marker drop-marker"></div>
+              <div class="route-details">
+                <span class="route-label">DELIVER TO CUSTOMER</span>
+                <h3 id="customerName">Customer Name</h3>
+                <p id="customerAddress">Customer address</p>
+                <p class="delivery-note" id="deliveryInstructions">
+                  Delivery instructions will appear here.
+                </p>
+                <div class="contact-actions">
+                  <a class="secondary-btn" id="customerNavigate" href="#" target="_blank" rel="noopener">↗ Navigate</a>
+                  <a class="secondary-btn" id="customerCall" href="#">☎ Call Customer</a>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- ORDER VERIFICATION -->
+          <details class="verification-card" open>
+            <summary>
+              <span>Order Items Verification</span>
+              <span id="verificationCount">0 / 0 verified</span>
+            </summary>
+            <div id="verificationItems" class="verification-items"></div>
+          </details>
+
+          <div class="notice info-notice" id="workflowNotice">
+            Verify the package before confirming pickup.
+          </div>
+        </section>
+      </section>
+
+      <!-- COMPLETED VIEW -->
+      <section id="completedView" class="tab-view hidden">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">YOUR ACTIVITY</p>
+            <h2>Completed Deliveries</h2>
+          </div>
+        </div>
+        <div id="completedFeed" class="completed-feed"></div>
+        <div class="empty-state hidden" id="completedEmpty">
+          <div class="empty-icon">✓</div>
+          <h3>No completed deliveries yet</h3>
+          <p>Your completed orders and earnings will appear here.</p>
+        </div>
+      </section>
+
+    </section>
+
+    <!-- STICKY BOTTOM ACTION -->
+    <footer class="bottom-action hidden" id="bottomAction">
+      <button class="primary-btn" id="workflowAction">
+        Confirm Order Picked Up
+      </button>
+    </footer>
+
+  </main>
+
+  <!-- DELIVERY CONFIRMATION MODAL -->
+  <div class="modal-overlay hidden" id="deliveryModal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-icon">✓</div>
+      <h2 id="modalTitle">Confirm Delivery?</h2>
+      <p id="modalMessage">Are you sure this order has been delivered?</p>
+      <div class="modal-actions">
+        <button class="secondary-btn" id="cancelDelivery">Cancel</button>
+        <button class="primary-btn" id="confirmDelivery">Confirm Delivered</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Additional delivery offers -->
+  <div id="offerOverlay" class="offer-overlay hidden">
+    <div class="offer-popup">
+      <div class="offer-popup-header">
+        <div>
+          <span class="offer-label">NEW DELIVERY OFFER</span>
+          <h2>Additional order available</h2>
+        </div>
+        <button id="closeOfferBtn" class="offer-close" type="button">
+          &times;
+        </button>
+      </div>
+
+      <div id="offerDetails"></div>
+
+      <div class="offer-actions">
+        <button id="skipOfferBtn" class="offer-skip" type="button">
+          Skip
+        </button>
+        <button id="acceptOfferBtn" class="offer-accept" type="button">
+          Accept offer
+        </button>
+      </div>
+
+      <p class="offer-note">
+        Your current delivery will remain active.
+      </p>
+    </div>
+  </div>
+
+</body>
+</html>

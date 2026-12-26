@@ -1,0 +1,117 @@
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Twiggy Genie | Checkout</title>
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/checkout.css">
+    <link rel="stylesheet" href="../css/responsive.css">
+</head>
+
+<body>
+<main class="app">
+<section id="cartPage">
+<header class="topbar"><a href="restaurants.html">←</a><b>Back</b></header>
+<h1>Your Cart</h1><p class="muted">Review your items before checkout.</p>
+<div class="panel">
+  <label for="cartRestaurantSelect"><b>Choose restaurant</b></label>
+  <select id="cartRestaurantSelect" style="width:100%;padding:12px;margin-top:8px;">
+    <option value="">Loading restaurants...</option>
+  </select>
+</div>
+<div id="cartPageCartItems"></div>
+<article class="panel"><div class="row"><b>Order Summary</b><span id="cartSubtotal">₹269.00</span></div>
+<button class="primary" id="checkoutButton">Proceed to Checkout →</button></article>
+</section>
+
+<section id="checkoutPage" class="hidden">
+<header class="checkout-head"><button class="back" id="backButton" aria-label="Back">←</button>
+<div><b id="checkoutTitle">Your Bag</b><small id="stepLabel">Step 1 of 3</small></div></header>
+<div class="progress"><i id="bar1" class="on"></i><i id="bar2"></i><i id="bar3"></i></div>
+
+<section class="step active" id="step1">
+<h1>Your Bag</h1><p class="muted">Review your order before continuing.</p>
+<div class="panel">
+  <label for="checkoutRestaurantSelect"><b>Choose restaurant</b></label>
+  <select id="checkoutRestaurantSelect" style="width:100%;padding:12px;margin-top:8px;">
+    <option value="">Loading restaurants...</option>
+  </select>
+</div>
+<div id="checkoutCartItems"></div>
+
+<article class="panel">
+  <div class="actions">
+    <button type="button" id="addItems">+ Add Items</button>
+    <button type="button" id="cookingToggle">✎ Cooking requests</button>
+    <button type="button" id="cutlery">□ Cutlery needed</button>
+  </div>
+
+  <div id="cookingBox" class="hidden field">
+    <label for="cooking">Cooking instructions</label>
+    <textarea id="cooking" placeholder="Less spicy, extra gravy..."></textarea>
+  </div>
+</article>
+
+<article class="panel"><div class="row"><b>Savings Corner</b><span class="muted">Apply coupon</span></div>
+<div class="row"><input id="coupon" placeholder="Enter coupon code"><button id="applyCoupon">Apply</button></div><p class="muted" id="couponMsg">Try SAVE20 for ₹20 off.</p></article>
+<article class="panel"><h3>Order Summary</h3><div class="row"><span>Item total</span><b id="bagItems"></b></div>
+<div class="row"><span>Delivery fee</span><b id="bagDelivery"></b></div><div class="row"><span>Taxes & charges</span><b id="bagTax"></b></div>
+<div class="row"><span>Discount</span><b id="bagDiscount"></b></div><hr><div class="row"><b>To Pay</b><b class="green" id="bagTotal"></b></div></article>
+<button class="primary" id="toDelivery">Continue to Delivery →</button>
+</section>
+
+<section class="step" id="step2">
+<h1>Delivery Details</h1><p class="muted">Where and when should we deliver your order?</p>
+<article class="panel"><h3>Delivery Address</h3>
+<div class="field"><label for="name">Full name *</label><input id="name" placeholder="Full name" autocomplete="name"></div>
+<div class="field"><label for="phone">Phone number *</label><input id="phone" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number"></div>
+<div class="field"><label for="house">House / Flat / Building *</label><input id="house" placeholder="House or building"></div>
+<div class="field"><label for="area">Street / Area *</label><input id="area" placeholder="Street or area"></div>
+<div class="field"><label for="city">City *</label><input id="city" placeholder="City"></div>
+<div class="field"><label for="pin">PIN code *</label><input id="pin" maxlength="6" inputmode="numeric" placeholder="6-digit PIN code"></div></article>
+<article class="panel"><h3>Delivery Type</h3>
+<button class="choice selected" data-delivery="standard"><span><b>Standard Delivery</b><small>35–45 minutes</small></span><b>₹109</b></button>
+<button class="choice" data-delivery="express"><span><b>Express Delivery</b><small>20–30 minutes</small></span><b>₹149</b></button></article>
+<article class="panel"><h3>Delivery Instructions</h3><textarea id="instructions" placeholder="Leave at door, ring bell, etc. (optional)"></textarea></article>
+<article class="panel"><h3>Delivery Tip (optional)</h3><div class="tips">
+<button class="tip" data-tip="10">₹10</button><button class="tip" data-tip="20">₹20</button><button class="tip" data-tip="30">₹30</button><button class="tip selected" data-tip="0">No tip</button></div></article>
+<p class="error" id="deliveryError"></p><button class="primary" id="toPayment">Continue to Payment →</button>
+</section>
+
+<section class="step" id="step3">
+<h1>Payment &amp; Review</h1><p class="muted">Review your order and choose how you want to pay.</p>
+<article class="panel"><p class="muted">Total payable amount</p><h2 class="green big" id="paymentTotal"></h2><p class="muted">Including taxes and charges</p></article>
+<article class="panel"><h3>Choose Payment Method</h3>
+<button class="pay selected" data-payment="UPI">📱 <span><b>UPI</b><small>Google Pay, PhonePe, Paytm</small></span><i></i></button>
+<button class="pay" data-payment="Card">💳 <span><b>Credit / Debit Card</b><small>Visa, Mastercard, RuPay</small></span><i></i></button>
+<button class="pay" data-payment="Net Banking">🏦 <span><b>Net Banking</b><small>Supported banks</small></span><i></i></button>
+<button class="pay" data-payment="Wallet">👛 <span><b>Wallet</b><small>Supported digital wallets</small></span><i></i></button>
+<button class="pay" data-payment="COD">💵 <span><b>Cash on Delivery</b><small>Pay when your order arrives</small></span><i></i></button></article>
+<article class="panel"><div class="row"><h3>Order Details</h3><button class="text" id="editAddress">Edit</button></div>
+<div class="row"><span id="reviewItem">Prawns Rice Bowl × 1</span><b id="reviewItems"></b></div><hr>
+<p class="muted">Delivery address</p><p id="reviewAddress" class="address">Your address appears here.</p>
+<div class="row"><span>Delivery type</span><b id="reviewDelivery"></b></div><div class="row"><span>Estimated arrival</span><b id="reviewEta"></b></div></article>
+<article class="panel"><h3>Bill Details</h3>
+<div class="row"><span>Item total</span><b id="finalItems"></b></div><div class="row"><span>Coupon discount</span><b id="finalDiscount"></b></div>
+<div class="row"><span>Delivery fee</span><b id="finalDelivery"></b></div><div class="row"><span>Taxes & charges</span><b id="finalTax"></b></div>
+<div class="row"><span>Delivery tip</span><b id="finalTip"></b></div><hr><div class="row"><b>Total payable</b><b class="green" id="finalTotal"></b></div></article>
+<p class="muted">Please verify your order and delivery details before placing your order.</p><p class="error" id="paymentError"></p>
+<button class="primary" id="placeOrder">Place Order · <span id="placeAmount"></span></button>
+</section>
+
+<section class="step success" id="success">
+<div class="success-icon">✓</div><h1>Order placed successfully!</h1><p class="muted">Your order has been confirmed. Thank you for ordering.</p>
+<article class="panel"><p class="muted">Order ID</p><h2 class="green" id="orderId"></h2><div class="row"><span>Payment method</span><b id="successPayment"></b></div><div class="row"><span>Order total</span><b id="successTotal"></b></div><div class="row"><span>Status</span>
+    <b class="green">Confirmed</b>
+</div></article>
+<button class="primary" id="backToCart">Back to Cart</button>
+</section>
+</section>
+</main>
+<script src="../js/config.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/checkout.js"></script>
+</body></html>

@@ -1,0 +1,55 @@
+/* ==================================================================
+   Twiggy Genie — responsive breakpoints
+   ================================================================== */
+
+/* ------------------------------ ≤992px ------------------------------ */
+@media (max-width: 992px) {
+  .rd-menu-wrap { grid-template-columns: 1fr; }
+  .rd-side { position: static; display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
+  .rd-cats { flex: 1; min-width: 220px; }
+  .chip-col { flex-direction: row; flex-wrap: wrap; }
+  .chip-col .chip { width: auto; }
+  .cart-grid, .profile-grid { grid-template-columns: 1fr; }
+  .bill-card, .bill-card.sticky { position: static; }
+  .dash-grid { grid-template-columns: 1fr; }
+  .kpi-grid.kpi-4 { grid-template-columns: repeat(2, 1fr); }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ------------------------------ ≤768px ------------------------------ */
+@media (max-width: 768px) {
+  .nav-links {
+    position: fixed; top: var(--nav-h); left: 0; right: 0;
+    flex-direction: column; background: #fff; border-bottom: 1px solid var(--line);
+    padding: .6rem 4%; gap: .15rem; display: none; box-shadow: var(--shadow-md);
+  }
+  .nav-links.open { display: flex; }
+  .nav-link { padding: .7rem .85rem; }
+  .nav-burger { display: inline-flex; margin-left: auto; }
+  .nav-actions { margin-left: 0; }
+  .nav-actions .btn-ghost { display: none; }
+  .toolbar { position: static; }
+  .toolbar-right { margin-left: 0; width: 100%; justify-content: space-between; }
+  .form-grid { grid-template-columns: 1fr; }
+  .span-2 { grid-column: span 1; }
+  .hero { padding: 3.5rem 0 4.5rem; }
+  .cuisine-strip { margin-top: -2.6rem; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+  .rd-head-right { align-items: flex-start; }
+  .timeline { flex-wrap: nowrap; }
+  .tl-item small { display: none; }
+  .chat-shell { height: calc(100vh - var(--nav-h) - 190px); }
+  .footer-grid { grid-template-columns: 1fr; gap: 1.25rem; }
+  .app-banner { padding: 1.75rem; }
+}
+
+/* ------------------------------ ≤480px ------------------------------ */
+@media (max-width: 480px) {
+  .kpi-grid, .kpi-grid.kpi-4 { grid-template-columns: 1fr 1fr; }
+  .r-grid { grid-template-columns: 1fr; }
+  .hero-search { flex-direction: column; }
+  .hero-search .loc { border-right: none; justify-content: center; padding: .3rem; }
+  .cuisine-strip { grid-template-columns: repeat(2, 1fr); }
+  .stepper span { min-width: 24px; }
+  .chat-bubble { max-width: 92%; }
+  .stat-row { grid-template-columns: 1fr; }
+}

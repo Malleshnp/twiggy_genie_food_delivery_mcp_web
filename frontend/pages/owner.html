@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f59a2a">
+  <title>Twiggy Genie | Owner Dashboard</title>
+  <link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/dashboard.css">
+<link rel="stylesheet" href="../css/owner.css">
+<link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="mobile-menu" id="mobileMenu" aria-label="Toggle navigation">☰</button>
+      <a class="brand" href="../index.html" aria-label="Twiggy Genie home">
+        <span class="brand-mark" aria-hidden="true">🍔</span><span>Twiggy Genie</span>
+      </a>
+      <div class="top-actions">
+        <label class="search-box">
+          <input id="searchInput" type="search" placeholder="Search menu..." aria-label="Search menu">
+          <span>⌕</span>
+        </label>
+        <button class="icon-btn" id="notificationBtn" aria-label="Notifications">♧<i></i></button>
+        <button class="profile-btn" id="profileBtn" title="Open Profile">
+          <span class="avatar" id="ownerAvatar">OW</span><span id="ownerName">Owner</span><small>⌄</small>
+        </button>
+      </div>
+    </header>
+
+    <aside class="sidebar" id="sidebar">
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-page="Dashboard"><span>▦</span>Dashboard</button>
+        <button class="nav-link" data-page="Orders"><span>▤</span>Orders</button>
+        <button class="nav-link" data-page="Menu Management"><span>♨</span>Menu Management</button>
+        <button class="nav-link" data-page="Offers & Discounts"><span>％</span>Offers &amp; Discounts</button>
+        <button class="nav-link" data-page="Earnings / Payouts"><span>▧</span>Earnings / Payouts</button>
+        <button class="nav-link cooking-nav-link" data-page="Cooking Requests">
+          <span>✎</span>Cooking Requests
+          <b class="nav-count" id="cookingRequestCount">0</b>
+        </button>
+      </nav>
+    </aside>
+
+    <main class="main-area">
+      <div class="content-wrap">
+        <section class="dashboard-grid" id="dashboardPage">
+          <div class="center-column">
+            <section class="panel order-panel">
+              <div class="section-heading">
+                <h2>Order Line</h2>
+                <div class="filter-list" id="orderFilters">
+                  <button class="filter-chip active" data-filter="All">All <b>0</b></button>
+                  <button class="filter-chip wait" data-filter="New">New <b>0</b></button>
+                  <button class="filter-chip dine" data-filter="Preparing">Preparing <b>0</b></button>
+                  <button class="filter-chip served" data-filter="Ready">Ready <b>0</b></button>
+                </div>
+                <div class="round-arrows">
+                  <button id="orderPrev" aria-label="Previous orders">‹</button>
+                  <button id="orderNext" aria-label="Next orders">›</button>
+                </div>
+              </div>
+              <div class="order-cards" id="orderCards"></div>
+            </section>
+
+            <section class="panel menu-panel">
+              <div class="section-heading">
+                <h2>Food Menu</h2>
+                <div class="round-arrows">
+                  <button id="menuPrev" aria-label="Previous menu items">‹</button>
+                  <button id="menuNext" aria-label="Next menu items">›</button>
+                </div>
+              </div>
+              <div class="categories" id="categories"></div>
+              <div class="menu-grid" id="menuGrid"></div>
+            </section>
+          </div>
+
+          <aside class="panel receipt-panel">
+            <div class="receipt-heading">
+              <h2 id="receiptCustomer">Walk-in</h2>
+              <span id="receiptOrder">New Order</span>
+            </div>
+            <div class="receipt-items-heading"><strong>Order Items (<span id="itemCount">0</span>)</strong></div>
+            <div class="receipt-items" id="receiptItems"></div>
+            <div class="totals">
+              <h3>Payment Summary</h3>
+              <div><span>Subtotal</span><b id="subtotal">₹0.00</b></div>
+              <div><span>Tax (5%)</span><b id="tax">₹0.00</b></div>
+              <div class="grand-total"><strong>Total</strong><strong id="total">₹0.00</strong></div>
+            </div>
+            <div class="payment-section">
+              <h3>Payment Method</h3>
+              <div class="payment-options">
+                <button class="payment-option selected" data-payment="Cash"><span class="pay-icon">₹</span><b>Cash</b></button>
+                <button class="payment-option" data-payment="Card"><span class="pay-icon">▣</span><b>Card</b></button>
+              </div>
+            </div>
+            <div class="receipt-actions">
+              <button class="btn btn-outline" id="printBtn">Print Receipt</button>
+              <button class="btn btn-primary" id="placeOrderBtn">Confirm Order</button>
+            </div>
+          </aside>
+        </section>
+
+        <section class="panel secondary-page hidden" id="secondaryPage">
+          <div class="secondary-title">
+            <div><p class="eyebrow">TWIGGY GENIE MANAGEMENT</p><h2 id="secondaryHeading">Orders</h2></div>
+            <button class="btn btn-primary" id="secondaryAction">＋ Add New</button>
+          </div>
+          <div class="stat-row">
+            <div class="stat-card"><span id="statLabelOne">—</span><strong id="statOne">0</strong><small id="statNoteOne"></small></div>
+            <div class="stat-card"><span id="statLabelTwo">—</span><strong id="statTwo">0</strong><small id="statNoteTwo"></small></div>
+            <div class="stat-card"><span id="statLabelThree">—</span><strong id="statThree">0</strong><small id="statNoteThree"></small></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr id="secondaryTableHead"></tr></thead>
+              <tbody id="secondaryTable"></tbody>
+            </table>
+          </div>
+          <p class="page-note" id="pageNote"></p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script defer src="../js/config.js"></script>
+<script defer src="../js/api.js"></script>
+<script defer src="../js/auth.js"></script>
+<script defer src="../js/owner.js"></script>
+</body>
+</html>

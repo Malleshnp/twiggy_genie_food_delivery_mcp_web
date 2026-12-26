@@ -1,0 +1,20 @@
+/* ==================================================================
+   Twiggy Genie — dashboard-specific styles (admin / owner / rider)
+   ================================================================== */
+.dash-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.dash-head h1 { font-size: 1.6rem; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.kpi-grid.kpi-4 { grid-template-columns: repeat(4, 1fr); }
+.kpi { display: grid; gap: .2rem; padding: 1.1rem 1.25rem; border-left: 4px solid var(--red); }
+.kpi-num { font-size: 1.5rem; font-weight: 800; color: var(--ink); letter-spacing: -.02em; }
+
+.dash-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+.dash-grid .card { margin-top: 0 !important; }
+
+/* CSS-only bar chart */
+.bar-chart { display: flex; align-items: flex-end; gap: .8rem; height: 180px; padding-top: .5rem; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .4rem; height: 100%; justify-content: flex-end; }
+.bar-col .bar { width: 100%; max-width: 46px; background: linear-gradient(180deg, #f5576c, var(--red)); border-radius: 6px 6px 0 0; min-height: 3px; transition: height .5s ease; }
+.bar-col small { color: var(--muted); font-size: .72rem; }
+.chip-row { display: flex; flex-wrap: wrap; gap: .5rem; }

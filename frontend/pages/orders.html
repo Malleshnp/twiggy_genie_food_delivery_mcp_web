@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orders | Twiggy Genie</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+<script>window.FH_ROOT = '../';</script>
+<main class="page">
+  <div class="container">
+    <div class="page-head"><h1>Your orders</h1></div>
+    <div id="ordersRoot"></div>
+  </div>
+</main>
+<script defer src="../js/config.js"></script>
+<script defer src="../js/api.js"></script>
+<script defer src="../js/auth.js"></script>
+<script defer src="../js/app.js"></script>
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script defer src="../js/track-map.js"></script>
+<script defer src="../js/orders.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof initLayout === 'function') initLayout({ active: 'orders', title: 'Orders' });
+    if (typeof initOrdersPage === 'function') initOrdersPage();
+  });
+</script>
+</body>
+</html>

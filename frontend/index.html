@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="Order food online from the best restaurants near you.">
+  <title>Home · Twiggy Genie</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍔</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+  <script>window.FH_ROOT = '';</script>
+  <main>
+    <section class="hero">
+      <div class="container">
+        <span class="brand"><span class="brand-mark" aria-hidden="true">🍔</span> Twiggy Genie</span>
+        <h1>Discover the best food &amp; drinks<br>in Bengaluru</h1>
+        <p>Order from 100+ curated restaurants and get it delivered hot in minutes.</p>
+        <form class="hero-search" id="heroSearchForm" role="search">
+        <button type="button" class="loc" id="heroLocBtn" title="Use my current location">
+          📍 <span id="heroLocLabel">Bengaluru</span>
+        </button>
+        <input id="heroSearch" type="search" placeholder="Search for restaurant, cuisine or a dish…" aria-label="Search restaurants" autocomplete="off">
+        <button type="submit" class="btn btn-primary">Search</button>
+        <div id="heroSuggestions" class="hero-suggestions" hidden></div>
+      </form>
+      </div>
+    </section>
+
+    <div class="container cuisine-strip" role="navigation" aria-label="Browse by cuisine">
+      <button type="button" class="cuisine-tile" data-cuisine="Pizza"><div class="ct-ico">🍕</div><div class="ct-name">Pizza</div></button>
+      <button type="button" class="cuisine-tile" data-cuisine="Burgers"><div class="ct-ico">🍔</div><div class="ct-name">Burgers</div></button>
+      <button type="button" class="cuisine-tile" data-cuisine="North Indian"><div class="ct-ico">🍛</div><div class="ct-name">North Indian</div></button>
+      <button type="button" class="cuisine-tile" data-cuisine="Chinese"><div class="ct-ico">🍜</div><div class="ct-name">Chinese</div></button>
+      <button type="button" class="cuisine-tile" data-cuisine="Healthy"><div class="ct-ico">🥗</div><div class="ct-name">Healthy</div></button>
+      <button type="button" class="cuisine-tile" data-cuisine="South Indian"><div class="ct-ico">🥞</div><div class="ct-name">South Indian</div></button>
+    </div>
+
+<section class="container" style="padding-top:2.5rem">
+  <div class="section-head">
+    <h2 id="popularHeading" class="section-title">Top-rated near you</h2>
+  </div>
+
+  <div class="r-grid" id="popularGrid">
+    <div class="r-card skeleton-card"><div class="sk sk-cover"></div><div class="r-body"><div class="sk sk-line w70"></div><div class="sk sk-line w40"></div></div></div>
+    <div class="r-card skeleton-card"><div class="sk sk-cover"></div><div class="r-body"><div class="sk sk-line w70"></div><div class="sk sk-line w40"></div></div></div>
+    <div class="r-card skeleton-card"><div class="sk sk-cover"></div><div class="r-body"><div class="sk sk-line w70"></div><div class="sk sk-line w40"></div></div></div>
+    <div class="r-card skeleton-card"><div class="sk sk-cover"></div><div class="r-body"><div class="sk sk-line w70"></div><div class="sk sk-line w40"></div></div></div>
+  </div>
+</section>
+
+    <section class="container" style="padding-top:3rem">
+      <h2 class="section-title">Why Twiggy Genie?</h2>
+      <div class="hiw-grid">
+        <div class="card hiw-card"><div class="hiw-ico">🍽️</div><h3>Endless choice</h3><p class="muted">From street chaat to gourmet ramen — hundreds of kitchens at your fingertips.</p></div>
+        <div class="card hiw-card"><div class="hiw-ico">⚡</div><h3>Lightning fast</h3><p class="muted">Average delivery in 30 minutes with live order tracking on every order.</p></div>
+        <div class="card hiw-card"><div class="hiw-ico">🤖</div><h3>AI assistant</h3><p class="muted">Not sure what to eat? Ask Foodie for personalized picks and hidden offers.</p></div>
+        <div class="card hiw-card"><div class="hiw-ico">🛡️</div><h3>Safe &amp; secure</h3><p class="muted">Hardened frontend with XSS-safe rendering, CSP headers and secure sessions.</p></div>
+      </div>
+
+      <div class="app-banner">
+        <div>
+          <h2>Partner with Twiggy Genie</h2>
+          <p>Restaurant owner? Delivery rider? Join the platform and grow your business with India's fastest-growing food community.</p>
+        </div>
+        <a class="btn btn-primary" href="pages/signup.html" style="background:#fff;color:var(--red)">Get started</a>
+      </div>
+    </section>
+  </main>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/home.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof initLayout === 'function') initLayout({ active: 'home', title: 'Home' });
+  });
+</script>
+</body>
+</html>

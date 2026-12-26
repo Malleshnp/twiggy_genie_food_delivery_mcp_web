@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile · Twiggy Genie</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+
+  <!-- Change password modal -->
+<div id="changePwModal" class="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cpwTitle">
+    <div class="modal-head">
+      <h3 id="cpwTitle">Change Password</h3>
+      <button type="button" class="icon-btn" id="cpwCloseX" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        <span>Current password</span>
+        <input id="currentPassword" type="password" autocomplete="current-password">
+      </label>
+      <label class="field">
+        <span>New password</span>
+        <input id="newPassword" type="password" autocomplete="new-password">
+      </label>
+      <label class="field">
+        <span>Confirm new password</span>
+        <input id="confirmPassword" type="password" autocomplete="new-password">
+      </label>
+      <p id="cpwError" class="field-error"></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost btn-sm" id="cpwCloseBtn">Cancel</button>
+      <button type="button" class="btn btn-primary btn-sm" id="cpwSubmitBtn">Update password</button>
+    </div>
+  </div>
+</div>
+
+
+
+    <!-- Privacy rules modal -->
+    <div id="privacyModal" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+        <div class="modal-head">
+          <h3 id="privacyTitle">Privacy Rules</h3>
+          <button type="button" class="icon-btn" id="privacyCloseX" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="muted">Twiggy Genie privacy policy and data handling rules.</p>
+          <ul>
+            <li>We store account details: name, email, phone, role.</li>
+            <li>Profile preferences: address, diet, allergens, budget, language, theme.</li>
+            <li>Orders and delivery locations are used to process and track your orders.</li>
+            <li>Login/logout events are recorded for account security.</li>
+            <li>Passwords are stored salted and hashed; never in plain text.</li>
+            <li>Database access is restricted to the authenticated Twiggy Genie backend.</li>
+            <li>You can deactivate your account anytime from Manage Account.</li>
+          </ul>
+          <label class="switch-row" style="justify-content:flex-start; gap:.6rem;">
+            <input type="checkbox" id="privacyAccept">
+            <span>I accept the privacy rules</span>
+          </label>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost btn-sm" id="privacyCloseBtn">Close</button>
+          <button type="button" class="btn btn-primary btn-sm" id="privacyAcceptBtn" disabled>Accept</button>
+        </div>
+      </div>
+    </div>
+  <script>window.FH_ROOT = '../';</script>
+  <script defer src="../js/config.js"></script>
+  <script defer src="../js/api.js"></script>
+  <script defer src="../js/auth.js"></script>
+  <script defer src="../js/app.js"></script>
+  <script defer src="../js/profile.js"></script>
+
+
+  <main class="container profile-page" style="padding-top:1.5rem; padding-bottom:3rem;">
+  <div class="profile-shell">
+
+    <!-- Left sidebar -->
+    <aside class="profile-side">
+      <div class="profile-mini card">
+        <img id="profilePhoto" class="profile-mini-photo" alt="Profile photo" src="">
+        <strong id="miniName">User</strong>
+        <small id="miniEmail" class="muted">email@example.com</small>
+        <input type="file" id="photoInput" accept="image/*" hidden>
+        <button type="button" id="uploadPhotoBtn" class="btn btn-ghost btn-sm">Change photo</button>
+      </div>
+
+      <nav class="profile-nav card" aria-label="Profile sections">
+        <button type="button" class="pnav-item active" data-section="overview">Overview</button>
+        <button type="button" class="pnav-item" data-section="addresses">Saved Addresses</button>
+        <button type="button" class="pnav-item" data-section="payments">Payment Methods</button>
+        <button type="button" class="pnav-item" data-section="preferences">Food Preferences</button>
+        <button type="button" class="pnav-item" data-section="appearance">Appearance</button>
+        <button type="button" class="pnav-item" data-section="language">Language</button>
+        <button type="button" class="pnav-item" data-section="notifications">Notifications</button>
+        <button type="button" class="pnav-item" data-section="favourites">Favourites</button>
+        <button type="button" class="pnav-item" data-section="security">Privacy &amp; Security</button>
+        <button type="button" class="pnav-item" data-section="manage">Manage Account</button>
+        <button type="button" class="pnav-item" data-section="orders">Order History</button>
+      </nav>
+    </aside>
+
+    <!-- Right content -->
+    <section class="profile-main">
+
+      <!-- Overview (profile basics) -->
+      <section class="card profile-panel" data-panel="overview">
+        <h2>Profile</h2>
+        <div class="form-grid">
+          <label class="field"><span>Name</span><input id="profileName" type="text" maxlength="120"></label>
+          <label class="field"><span>Phone</span><input id="profilePhone" type="tel" maxlength="20"></label>
+          <label class="field"><span>Email</span><input id="profileEmail" type="email" disabled></label>
+        </div>
+        <div class="panel-actions">
+          <button type="button" id="saveProfileBtn" class="btn btn-primary btn-sm">Save profile</button>
+        </div>
+      </section>
+
+      <!-- Addresses -->
+      <section class="card profile-panel" data-panel="addresses" hidden>
+        <h2>Saved Addresses</h2>
+        <div id="addressList" class="profile-list"></div>
+        <div class="panel-actions">
+          <button type="button" id="addAddressBtn" class="btn btn-ghost btn-sm">+ Add address</button>
+        </div>
+      </section>
+
+      <!-- Payment methods -->
+      <section class="card profile-panel" data-panel="payments" hidden>
+        <h2>Payment Methods</h2>
+        <div id="paymentList" class="profile-list"></div>
+        <div class="panel-actions">
+          <button type="button" id="addPaymentBtn" class="btn btn-ghost btn-sm">+ Add payment</button>
+        </div>
+      </section>
+
+      <!-- Food preferences -->
+      <section class="card profile-panel" data-panel="preferences" hidden>
+        <h2>Food Preferences</h2>
+        <div class="form-grid">
+          <label class="field">
+            <span>Diet</span>
+            <select id="profileDiet">
+              <option value="non_veg">Non-veg</option>
+              <option value="veg">Veg</option>
+              <option value="jain">Jain</option>
+            </select>
+          </label>
+          <label class="field"><span>Allergens (comma separated)</span><input id="profileAllergens" type="text" placeholder="peanuts, dairy, gluten"></label>
+          <label class="field"><span>Default budget (₹)</span><input id="profileBudget" type="number" min="0" step="10"></label>
+        </div>
+        <div class="panel-actions">
+          <button type="button" id="savePreferencesBtn" class="btn btn-primary btn-sm">Save preferences</button>
+        </div>
+      </section>
+
+      <!-- Appearance -->
+      <section class="card profile-panel" data-panel="appearance" hidden>
+        <h2>Appearance</h2>
+        <div class="form-grid">
+          <label class="field">
+            <span>Theme</span>
+            <select id="profileTheme">
+              <option value="system">System default</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+        </div>
+        <div class="panel-actions">
+          <button type="button" id="saveAppearanceBtn" class="btn btn-primary btn-sm">Save appearance</button>
+        </div>
+      </section>
+
+      <!-- Language -->
+      <section class="card profile-panel" data-panel="language" hidden>
+        <h2>Language</h2>
+        <div class="form-grid">
+          <label class="field">
+            <span>App language</span>
+            <select id="profileLanguage">
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+              <option value="hinglish">Hinglish</option>
+              <option value="kn">ಕನ್ನಡ</option>
+            </select>
+          </label>
+        </div>
+        <div class="panel-actions">
+          <button type="button" id="saveLanguageBtn" class="btn btn-primary btn-sm">Save language</button>
+        </div>
+      </section>
+
+      <!-- Notifications -->
+      <section class="card profile-panel" data-panel="notifications" hidden>
+        <h2>Notifications</h2>
+        <div class="switch-list">
+          <div class="switch-row">
+            <span>Notifications</span>
+            <label class="switch"><input type="checkbox" id="notifEmail"><span class="slider"></span></label>
+          </div>
+          <div class="switch-row">
+            <span>SMS</span>
+            <label class="switch"><input type="checkbox" id="notifSms"><span class="slider"></span></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Favourites -->
+      <section class="card profile-panel" data-panel="favourites" hidden>
+        <h2>Favourites</h2>
+        <div id="favouritesList" class="profile-list"></div>
+      </section>
+
+      <!-- Privacy & Security -->
+      <section class="card profile-panel" data-panel="security" hidden>
+        <h2>Privacy &amp; Security</h2>
+        <div class="panel-actions" style="justify-content:flex-start; flex-wrap:wrap;">
+          <button type="button" id="changePasswordBtn" class="btn btn-primary btn-sm">Change password</button>
+          <button type="button" id="privacyRulesBtn" class="btn btn-ghost btn-sm">Privacy rules</button>
+        </div>
+      </section>
+
+      <!-- Manage Account -->
+      <section class="card profile-panel" data-panel="manage" hidden>
+        <h2>Manage Account</h2>
+        <p class="muted">Account controls for this Twiggy Genie profile.</p>
+        <div class="panel-actions" style="justify-content:flex-start;">
+          <button type="button" id="deleteAccountBtn" class="btn btn-ghost btn-sm ud-danger">Delete account</button>
+        </div>
+      </section>
+
+      <!-- Order History -->
+      <section class="card profile-panel" data-panel="orders" hidden>
+        <h2>Order History</h2>
+        <div id="orderHistoryList" class="profile-list"></div>
+      </section>
+
+    </section>
+  </div>
+
+  <!-- keep #privacyModal and #changePwModal markup here unchanged -->
+</main>
+
+</body>
+</html>

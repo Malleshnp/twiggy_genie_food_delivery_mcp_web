@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Assistant | Twiggy Genie</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+<script>window.FH_ROOT = '../';</script>
+<main class="page">
+  <div class="container">
+    <div class="page-head">
+      <h1>Foodie AI Assistant</h1>
+      <p class="page-sub">Ask Genie to order food in natural language.</p>
+    </div>
+
+    <div id="chatRoot">
+      <div class="chat-shell">
+        <div id="chatLog" class="chat-log" aria-live="polite"></div>
+
+        <div id="genieConfirmGate" class="chat-confirm-gate" style="display:none;"></div>
+
+        <form id="chatForm" class="chat-form">
+          <input
+            id="chatInput"
+            type="text"
+            placeholder='Try: "Order 2 paneer tikka from Spice Hub"'
+            autocomplete="off"
+            aria-label="Message Genie"
+          />
+          <button type="submit" class="btn btn-primary">Send</button>
+        </form>
+
+        <div class="chat-quick-chips">
+          <button type="button" class="quick-chip" data-q="Order something">Order something</button>
+          <button type="button" class="quick-chip" data-q="Show my cart">Show my cart</button>
+          <button type="button" class="quick-chip" data-q="Track my order">Track my order</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script defer src="../js/config.js"></script>
+<script defer src="../js/api.js"></script>
+<script defer src="../js/auth.js"></script>
+<script defer src="../js/app.js"></script>
+<script defer src="../js/ai-assistant.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof initLayout === 'function') initLayout({ active: 'ai', title: 'AI Assistant' });
+    if (typeof initAssistant === 'function') initAssistant();
+  });
+</script>
+</body>
+</html>

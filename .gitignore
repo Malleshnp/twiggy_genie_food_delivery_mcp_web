@@ -1,0 +1,72 @@
+# ==============================================================================
+# Twiggy Genie — Root .gitignore (Frontend, Backend, MCP Server)
+# ==============================================================================
+
+# --- Environment & Secrets (NEVER commit real .env or key files) ---
+.env
+.env.*
+!.env.example
+!backend/.env.example
+!mcp_server/.env.example
+*.pem
+*.key
+*.crt
+*.p12
+secrets/
+
+# --- Python Virtual Environments & Caches ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+
+*.txt
+
+# --- Databases, Backups & Local Data Snapshots ---
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+backups/
+mcp_server/backups/
+mcp_server/mcp_test.db
+
+# --- Archives, Reports & Logs ---
+*.zip
+*.tar.gz
+*.log
+logs/
+pip-audit-report.json
+
+# --- OS & IDE Files ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- Node / Frontend Tooling (if added later) ---
+node_modules/
+
+@'
+
+# MCP server sensitive and generated files
+mcp_server/.env
+mcp_server/.venv/
+mcp_server/__pycache__/
+mcp_server/.pytest_cache/
+mcp_server/*.db
+mcp_server/backups/
+mcp_server/pip-audit-report.json
+'@ | Add-Content .gitignore

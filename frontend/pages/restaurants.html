@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurants | Twiggy Genie</title>
+    <meta name="description" content="Order food online from top restaurants near you.">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/responsive.css">
+</head>
+
+<body>
+
+<script>
+    window.FH_ROOT = '../';
+</script>
+
+<main class="page" style="padding-top:1.5rem">
+
+    <div class="container">
+
+        <!-- Search and Main Filters -->
+        <div class="toolbar">
+
+            <div class="search-box">
+                <input
+                    id="searchInput"
+                    type="search"
+                    placeholder="Search restaurants or cuisines..."
+                    aria-label="Search restaurants"
+                    autocomplete="off">
+            </div>
+
+            <div class="toolbar-right">
+
+                <!-- Open Now Filter -->
+                <label class="switch-row">
+                    <span>Open now</span>
+                    <span class="switch">
+                        <input type="checkbox" id="openToggle">
+                        <span class="slider"></span>
+                    </span>
+                </label>
+
+                <!-- Vegetarian Filter -->
+                <label class="switch-row">
+                    <span>Veg</span>
+                    <span class="switch">
+                        <input type="checkbox" id="vegToggle">
+                        <span class="slider"></span>
+                    </span>
+                </label>
+
+                <!-- Filter Button -->
+                <button type="button" id="filterBtn" class="filter-open-btn">
+                    ☷ Filters
+                </button>
+
+            </div>
+        </div>
+
+
+
+        <!-- Cuisine Filters -->
+        <div class="chip-row"
+             id="cuisineChips"
+             role="tablist"
+             aria-label="Filter by cuisine"
+             style="margin-top:1rem">
+        </div>
+
+        <!-- Restaurant Result Count -->
+        <p class="muted"
+           id="resultCount"
+           aria-live="polite"
+           style="margin-top:1rem">
+            Loading...
+        </p>
+
+        <!-- Restaurant Cards -->
+        <div
+            class="r-grid"
+            id="restGrid"
+            style="margin-top:.75rem">
+        </div>
+
+    </div>
+
+</main>
+
+<!-- JavaScript Files -->
+<script defer src="../js/config.js"></script>
+<script defer src="../js/api.js"></script>
+<script defer src="../js/auth.js"></script>
+<script defer src="../js/app.js"></script>
+<script defer src="../js/restaurants.js"></script>
+
+<!-- Page Layout Initialization -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        if (typeof initLayout === 'function') {
+            initLayout({
+                active: 'restaurants',
+                title: 'Restaurants'
+            });
+        }
+    });
+</script>
+
+
+
+
+<!-- FILTER POPUP -->
+<div class="filter-modal" id="filtersPopup" hidden>
+
+    <div class="filter-modal-overlay" id="filtersOverlay"></div>
+
+    <div class="filter-modal-content">
+
+        <!-- Header -->
+        <div class="filter-modal-header">
+            <h2>Filters</h2>
+            <button type="button" id="closeFiltersBtn">&times;</button>
+        </div>
+
+        <div class="filter-modal-body">
+
+            <!-- LEFT SIDEBAR -->
+            <div class="filter-sidebar">
+
+                <button class="filter-tab active"
+                        type="button"
+                        data-tab="sort">
+                    Sort by
+                    <span id="selectedSortText">Popularity</span>
+                </button>
+
+                <button class="filter-tab"
+                        type="button"
+                        data-tab="rating">
+                    Rating
+                </button>
+
+                <button class="filter-tab"
+                        type="button"
+                        data-tab="cost">
+                    Cost per person
+                </button>
+
+            </div>
+
+            <!-- RIGHT CONTENT -->
+            <div class="filter-content">
+
+                <!-- SORT OPTIONS -->
+                <div class="filter-panel active" id="panel-sort">
+
+                    <label class="sort-option">
+                        <input type="radio" name="popupSort"
+                               value="popular" checked>
+                        <span>Popularity</span>
+                    </label>
+
+                    <label class="sort-option">
+                        <input type="radio" name="popupSort"
+                               value="rating_desc">
+                        <span>Rating: High to Low</span>
+                    </label>
+
+                    <label class="sort-option">
+                        <input type="radio" name="popupSort"
+                               value="price_asc">
+                        <span>Cost: Low to High</span>
+                    </label>
+
+                    <label class="sort-option">
+                        <input type="radio" name="popupSort"
+                               value="price_desc">
+                        <span>Cost: High to Low</span>
+                    </label>
+
+                </div>
+
+                <!-- RATING -->
+                <div class="filter-panel" id="panel-rating">
+
+                    <div class="filter-panel-label">
+                        <span>Rating</span>
+                        <strong id="popupRatingValue">Any</strong>
+                    </div>
+
+                    <input type="range"
+                           id="popupRating"
+                           min="2"
+                           max="5"
+                           step="0.5"
+                           value="1">
+
+                    <div class="range-labels">
+                        <span>Any</span>
+                        <span>3.5</span>
+
+                        <span>5.0</span>
+                    </div>
+
+                </div>
+
+        <!-- COST PER PERSON -->
+        <div class="filter-panel" id="panel-cost">
+            <h3>Maximum price</h3>
+
+            <div class="filter-slider-group">
+
+                <div class="filter-slider-label">
+                    <strong id="popupCostValue">₹15,000</strong>
+                </div>
+
+                <input type="range"
+                    id="popupMaxPrice"
+                    min="0"
+                    max="15000"
+                    step="500"
+                    value="15000">
+
+                <div class="range-labels">
+                    <span>₹0</span>
+                    <span>₹15,000</span>
+                </div>
+
+            </div>
+        </div>
+
+        </div> <!-- CLOSE filter-content -->
+
+        </div> <!-- CLOSE filter-modal-body -->
+
+        <!-- FOOTER: OUTSIDE SIDEBAR AND BODY -->
+        <div class="filter-modal-footer">
+            <button type="button" id="resetFiltersBtn">
+                Clear all
+            </button>
+
+            <button type="button" id="applyFiltersBtn">
+                Apply
+            </button>
+        </div>
+
+        </div> <!-- CLOSE filter-modal-content -->
+
+        </div> <!-- CLOSE filtersPopup -->
+
+
+</body>
+</html>
+

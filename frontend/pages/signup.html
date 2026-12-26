@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign up | Twiggy Genie</title>
+    <meta name="description" content="Create a Twiggy Genie account to order food online.">
+
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+<script>window.FH_ROOT = '../';</script>
+
+<main class="page">
+    <div class="container auth-wrap">
+        <div class="card auth-card">
+            <h1>Create your account</h1>
+            <p class="muted">Join Twiggy Genie — it takes less than a minute.</p>
+
+            <form id="signupForm" novalidate>
+                <div class="field">
+                    <label>Full name</label>
+                    <input id="signupName" type="text" placeholder="Full name" required>
+                    <small class="field-error"></small>
+                </div>
+
+                <div class="field">
+                    <label>Email</label>
+                    <input id="signupEmail" type="email" placeholder="Email" required>
+                    <small class="field-error"></small>
+                </div>
+
+                <div class="field">
+                    <label>Mobile number</label>
+                    <input id="signupPhone" type="tel" placeholder="Mobile number" required>
+                    <small class="field-error"></small>
+                </div>
+
+                <div class="field">
+                    <label>Password</label>
+                    <input id="signupPassword" type="password" placeholder="Password" required>
+                    <small class="field-error"></small>
+                </div>
+
+
+                <div class="field">
+                    <label for="signupRole">Register As</label>
+                    <select id="signupRole" required>
+                        <option value="customer">Customer</option>
+                        <option value="restaurant_owner">Restaurant Owner</option>
+                        <option value="delivery_partner">Delivery Rider</option>
+                    </select>
+                    <small class="field-error"></small>
+                </div>
+
+                <div class="field" id="restaurantNameField" hidden>
+                    <label for="signupRestaurantName">Restaurant Name</label>
+                    <input
+                        id="signupRestaurantName"
+                        type="text"
+                        placeholder="Enter your restaurant name"
+                        minlength="2"
+                        maxlength="160"
+                    >
+                    <small class="field-error"></small>
+                </div>
+
+
+
+
+                <label>
+                    <input type="checkbox" id="terms" required>
+                    I agree to the Terms and Conditions.
+                </label>
+
+                <button type="submit" class="btn btn-primary btn-block" id="signupBtn">
+                    Create account
+                </button>
+            </form>
+
+            <div class="auth-alt">
+                Already have an account?
+                <a href="login.html">Log in</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script defer src="../js/config.js"></script>
+<script defer src="../js/api.js"></script>
+<script defer src="../js/auth.js"></script>
+<script defer src="../js/app.js"></script>
+<script defer src="../js/cart.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof initLayout === 'function') initLayout({ title: 'Cart' });
+  });
+</script>
+</body>
+</html>
