@@ -9,7 +9,7 @@ HEAD = """<!DOCTYPE html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{title} | FoodHub</title>
+    <title>{title} | Twiggy Genie</title>
     <meta name="description" content="{desc}">
 
     <link rel="stylesheet" href="{p}style.css">
@@ -58,7 +58,7 @@ signup_body = """
     <div class="container auth-wrap">
         <div class="card auth-card">
             <h1>Create your account</h1>
-            <p class="muted">Join FoodHub — it takes less than a minute.</p>
+            <p class="muted">Join Twiggy Genie — it takes less than a minute.</p>
 
             <form id="signupForm" novalidate>
                 <div class="field">
@@ -110,7 +110,7 @@ pages_dir.mkdir(exist_ok=True)
 
 output = page(
     "Sign up",
-    "Create a FoodHub account to order food online.",
+    "Create a Twiggy Genie account to order food online.",
     1,
     signup_body,
     []
@@ -126,7 +126,7 @@ login_body = """
         <div class="card auth-card">
 
             <h1>Welcome Back!</h1>
-            <p class="muted">Log in to your FoodHub account.</p>
+            <p class="muted">Log in to your Twiggy Genie account.</p>
 
             <form id="loginForm" novalidate>
 
@@ -171,7 +171,7 @@ login_body = """
 
 login_html = page(
     "Login",
-    "Log in to your FoodHub account.",
+    "Log in to your Twiggy Genie account.",
     1,
     login_body,
     []
@@ -282,7 +282,7 @@ cart_body = """
 
 cart_html = page(
     "Cart",
-    "Review your FoodHub cart and checkout.",
+    "Review your Twiggy Genie cart and checkout.",
     1,
     cart_body,
     ["cart"]
@@ -323,4 +323,4 @@ details_html = page(
     encoding="utf-8"
 )
 
-print("FoodHub pages generated successfully!")
+print("Twiggy Genie pages generated successfully!")

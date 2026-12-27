@@ -40,6 +40,22 @@ class OrderCreateIn(BaseModel):
     items: list[OrderLineIn] = Field(min_length=1)
     delivery_address: str = Field(min_length=5)
     payment_method: str = "cod"
+    idempotency_key: str | None = Field(
+        default=None,
+        min_length=16,
+        max_length=128
+    )
+
+    delivery_latitude: Optional[float] = Field(
+        default=None,
+        ge=-90,
+        le=90
+    )
+    delivery_longitude: Optional[float] = Field(
+        default=None,
+        ge=-180,
+        le=180
+    )
 
 class AssignRiderIn(BaseModel):
     delivery_partner_id: int

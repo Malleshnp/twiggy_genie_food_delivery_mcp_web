@@ -1,6 +1,6 @@
-# FoodHub FastAPI backend
+# Twiggy Genie FastAPI backend
 
-This is a starter backend for your existing HTML/CSS/JavaScript FoodHub frontend.
+This is a starter backend for your existing HTML/CSS/JavaScript Twiggy Genie frontend.
 It uses FastAPI, Supabase PostgreSQL, PostGIS, JWT authentication and WebSockets.
 
 ## 1. Create the Supabase database

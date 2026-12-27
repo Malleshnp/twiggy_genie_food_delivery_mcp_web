@@ -2,6 +2,8 @@ import base64, hashlib, hmac, secrets
 from datetime import datetime, timedelta, timezone
 import jwt
 from jwt.exceptions import InvalidTokenError
+from cryptography.fernet import Fernet, InvalidToken
+from .config import MCP_TOKEN_ENCRYPTION_KEY
 
 
 from fastapi import HTTPException
@@ -68,3 +70,25 @@ def verify_pkce(verifier: str, challenge: str) -> bool:
         hashlib.sha256(verifier.encode()).digest()
     ).rstrip(b"=").decode()
     return hmac.compare_digest(computed, challenge)
+
+
+def encrypt_backend_token(token: str) -> str:
+    """Encrypt a FastAPI access token before storing it in MCP SQLite."""
+    if not token:
+        raise ValueError("Backend access token cannot be empty.")
+
+    cipher = Fernet(MCP_TOKEN_ENCRYPTION_KEY.encode())
+    return cipher.encrypt(token.encode()).decode()
+
+
+def decrypt_backend_token(encrypted_token: str) -> str:
+    """Decrypt a stored FastAPI access token when calling the backend."""
+    if not encrypted_token:
+        raise ValueError("Encrypted backend token is missing.")
+
+    cipher = Fernet(MCP_TOKEN_ENCRYPTION_KEY.encode())
+
+    try:
+        return cipher.decrypt(encrypted_token.encode()).decode()
+    except InvalidToken:
+        raise ValueError("Backend token could not be decrypted.")

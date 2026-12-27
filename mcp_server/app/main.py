@@ -4,7 +4,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 from .database import engine, Base, get_db
 from . import models, oauth, mcp_protocol
-from .config import ALLOWED_ORIGINS, MCP_ENDPOINT
+from .config import ALLOWED_ORIGINS, MCP_ENDPOINT, MCP_BASE_URL
 from .security import sha256_hex, hash_password
 from datetime import datetime, timezone
 from . import payments
@@ -34,7 +34,7 @@ def health():
 @app.get("/.well-known/mcp.json")
 def mcp_metadata():
     return {
-        "name": "foodapp-mcp",
+        "name": "Twiggy Genie",
         "version": "1.0.0",
         "transport": "streamable-http",
         "endpoint": MCP_ENDPOINT,
@@ -48,6 +48,23 @@ def oauth_protected_resource():
         "resource": MCP_ENDPOINT,
         "authorization_servers": [MCP_BASE_URL],
         "bearer_methods_supported": ["header"],
+        "scopes_supported": ["mcp:read", "mcp:write"],
+    }
+
+@app.get("/.well-known/oauth-authorization-server")
+def oauth_authorization_server_metadata():
+    return {
+        "issuer": MCP_BASE_URL,
+        "authorization_endpoint": f"{MCP_BASE_URL}/oauth/authorize",
+        "token_endpoint": f"{MCP_BASE_URL}/oauth/token",
+        "revocation_endpoint": f"{MCP_BASE_URL}/oauth/revoke",
+        "response_types_supported": ["code"],
+        "grant_types_supported": ["authorization_code"],
+        "token_endpoint_auth_methods_supported": [
+            "none",
+            "client_secret_post"
+        ],
+        "code_challenge_methods_supported": ["S256"],
         "scopes_supported": ["mcp:read", "mcp:write"],
     }
 

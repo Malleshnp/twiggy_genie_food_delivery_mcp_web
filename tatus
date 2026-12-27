@@ -1,0 +1,10 @@
+warning: in the working copy of 'backend/README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/models.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/app/schemas.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/js/api.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'mcp_server/app/config.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'mcp_server/app/main.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'mcp_server/app/mcp_protocol.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'mcp_server/app/models.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'mcp_server/app/security.py', LF will be replaced by CRLF the next time Git touches it
+mcp_server/app/security.py:95: new blank line at EOF.

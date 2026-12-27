@@ -1,10 +1,10 @@
 from fastapi import FastAPI
 
-app = FastAPI(title="FoodHub API Test")
+app = FastAPI(title="Twiggy Genie API Test")
 
 @app.get("/")
 def home():
-    return {"message": "FoodHub API is running"}
+    return {"message": "Twiggy Genie API is running"}
 
 @app.get("/api/health")
 def health():

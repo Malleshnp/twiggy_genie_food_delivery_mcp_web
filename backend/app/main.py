@@ -33,7 +33,9 @@ from app.schemas import (
     SignupIn, LoginIn, RestaurantIn, MenuItemIn, OrderCreateIn,
     AssignRiderIn, LocationIn, StatusIn
 )
-
+import hashlib
+import json
+from sqlalchemy.exc import IntegrityError
 from app.models import (
     User, Restaurant, MenuItem, Order, OrderItem,
     DeliveryLocation, UserAddress, Cart, CartItem
@@ -43,7 +45,7 @@ from app.dependencies import get_current_user, require_roles
 from app.realtime import manager
 
 
-app = FastAPI(title="FoodHub API", description="Food ordering backend with PostGIS delivery tracking", version="1.0.0")
+app = FastAPI(title="Twiggy Genie API", description="Food ordering backend with PostGIS delivery tracking", version="1.0.0")
 
 @app.get("/health")
 def health():
@@ -157,7 +159,7 @@ def startup():
 
 @app.get("/api/health")
 def health():
-    return {"status": "healthy", "application": "FoodHub"}
+    return {"status": "healthy", "application": "Twiggy Genie"}
 
 
 def _ip(request: Request) -> str | None:
@@ -1041,7 +1043,6 @@ def preview_order(
         "platform_fee": platform_fee,
         "total": total
     }
-
 @app.post("/api/orders")
 def create_order(
     data: OrderCreateIn,
@@ -1054,6 +1055,55 @@ def create_order(
             detail="payment_method must be card, upi, or cod"
         )
 
+    # --------------------------------------------------
+    # IDEMPOTENCY: identify repeated order submissions
+    # --------------------------------------------------
+    request_hash = None
+
+    if data.idempotency_key:
+        request_payload = {
+            "restaurant_id": data.restaurant_id,
+            "items": sorted(
+                [
+                    {
+                        "menu_item_id": item.menu_item_id,
+                        "quantity": item.quantity
+                    }
+                    for item in data.items
+                ],
+                key=lambda item: item["menu_item_id"]
+            ),
+            "delivery_address": data.delivery_address,
+            "payment_method": data.payment_method,
+            "delivery_latitude": data.delivery_latitude,
+            "delivery_longitude": data.delivery_longitude
+        }
+
+        request_hash = hashlib.sha256(
+            json.dumps(
+                request_payload,
+                sort_keys=True,
+                separators=(",", ":")
+            ).encode("utf-8")
+        ).hexdigest()
+
+        existing_order = db.query(Order).filter(
+            Order.customer_id == user.id,
+            Order.idempotency_key == data.idempotency_key
+        ).first()
+
+        if existing_order:
+            if existing_order.idempotency_request_hash != request_hash:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Idempotency key was already used for a different order."
+                )
+
+            return {"data": order_json(existing_order)}
+
+    # --------------------------------------------------
+    # VALIDATE RESTAURANT
+    # --------------------------------------------------
     restaurant = db.get(Restaurant, data.restaurant_id)
 
     if not restaurant or not restaurant.is_open:
@@ -1062,6 +1112,9 @@ def create_order(
             detail="Restaurant is unavailable"
         )
 
+    # --------------------------------------------------
+    # VALIDATE ITEMS AND CALCULATE SUBTOTAL
+    # --------------------------------------------------
     lines = []
     subtotal = Decimal("0.00")
 
@@ -1085,6 +1138,9 @@ def create_order(
 
     subtotal = money(subtotal)
 
+    # --------------------------------------------------
+    # CALCULATE ORDER CHARGES
+    # --------------------------------------------------
     gst = money(
         subtotal * GST_PERCENT / Decimal("100")
     )
@@ -1101,6 +1157,9 @@ def create_order(
         subtotal + gst + delivery_fee + platform_fee
     )
 
+    # --------------------------------------------------
+    # CREATE ORDER
+    # --------------------------------------------------
     order = Order(
         customer_id=user.id,
         restaurant_id=restaurant.id,
@@ -1117,7 +1176,11 @@ def create_order(
         gst=gst,
         delivery_fee=delivery_fee,
         platform_fee=platform_fee,
-        total=total
+        total=total,
+
+        # Idempotency fields
+        idempotency_key=data.idempotency_key,
+        idempotency_request_hash=request_hash
     )
 
     for item, qty, unit_price in lines:
@@ -1131,9 +1194,35 @@ def create_order(
         )
 
     db.add(order)
-    db.commit()
-    db.refresh(order)
 
+    try:
+        db.commit()
+        db.refresh(order)
+
+    except IntegrityError:
+        db.rollback()
+
+        # Another simultaneous request may have created this order.
+        if data.idempotency_key:
+            existing_order = db.query(Order).filter(
+                Order.customer_id == user.id,
+                Order.idempotency_key == data.idempotency_key
+            ).first()
+
+            if existing_order:
+                if existing_order.idempotency_request_hash != request_hash:
+                    raise HTTPException(
+                        status_code=409,
+                        detail="Idempotency key was already used for a different order."
+                    )
+
+                return {"data": order_json(existing_order)}
+
+        raise
+
+    # --------------------------------------------------
+    # ORDER STATUS HISTORY
+    # --------------------------------------------------
     log_status_history(
         db,
         order.id,
@@ -1141,8 +1230,9 @@ def create_order(
         user.id
     )
 
-    # Keep the existing payment event amount compatible
-    # with a possible floating-point audit column.
+    # --------------------------------------------------
+    # PAYMENT EVENT
+    # --------------------------------------------------
     log_payment_event(
         db,
         order.id,
@@ -1151,7 +1241,9 @@ def create_order(
         order.payment_method
     )
 
-    # Clear only this customer's cart for the ordered restaurant.
+    # --------------------------------------------------
+    # CLEAR ONLY THIS RESTAURANT'S CUSTOMER CART
+    # --------------------------------------------------
     selected_cart = db.scalar(
         select(Cart).where(
             Cart.user_id == user.id,
@@ -1166,11 +1258,9 @@ def create_order(
 
         db.delete(selected_cart)
 
-
     db.commit()
 
     return {"data": order_json(order)}
-
 
 @app.post("/api/orders/multi-checkout")
 def multi_checkout(

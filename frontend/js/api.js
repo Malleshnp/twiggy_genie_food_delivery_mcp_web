@@ -20,7 +20,7 @@ function makeToken(user) {
     exp: Date.now() + CONFIG.SESSION_TTL_HOURS * 3600 * 1000,
   };
   const body = b64encode(JSON.stringify(payload)).replace(/=+$/, '');
-  const sig = demoHash(body + '.foodhub-demo-secret');
+  const sig = demoHash(body + '.Twiggy Genie-demo-secret');
   return `fh.${body}.${sig}`;
 }
 function tokenPayload() {
@@ -28,7 +28,7 @@ function tokenPayload() {
   if (!t) return null;
   try {
     const p = String(t).split('.');
-    if (p.length !== 3 || demoHash(p[1] + '.foodhub-demo-secret') !== p[2]) return null;
+    if (p.length !== 3 || demoHash(p[1] + '.Twiggy Genie-demo-secret') !== p[2]) return null;
     const payload = JSON.parse(b64decode(p[1]));
     return payload.exp > Date.now() ? payload : null;
   } catch { return null; }
@@ -402,7 +402,7 @@ function aiReply(message, session) {
   }
 
   if (/help|support|human|contact/.test(m))
-    return `I can help with restaurant recommendations, offers, order tracking and more. For account issues, reach the (fictional) Twiggy Genie support desk at <strong>care@foodhub.io</strong>. 💬`;
+    return `I can help with restaurant recommendations, offers, order tracking and more. For account issues, reach the (fictional) Twiggy Genie support desk at <strong>care@Twiggy Genie.io</strong>. 💬`;
 
   const sample = [...open].sort((a, b) => b.rating - a.rating).slice(0, 3);
   return `Hmm, I'm a demo brain so my menu of understanding is limited 😄 — but try asking me things like:<br>• “best pizza near me”<br>• “veg options under ₹400”<br>• “track my order”<br><br>Meanwhile, trending now:<br>` + sample.map(row).join('<br>');

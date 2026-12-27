@@ -2,9 +2,13 @@ import json
 import secrets as _secrets
 from fastapi import APIRouter, Request, Depends, HTTPException, Response
 from fastapi.responses import JSONResponse
+from httpcore import request
 from sqlalchemy.orm import Session
 from .database import get_db
-from .security import decode_access_token
+from . import models
+
+from datetime import datetime, timezone
+from .security import sha256_hex, decrypt_backend_token
 from . import tools
 
 router = APIRouter()
@@ -24,23 +28,58 @@ def _jsonrpc_error(id_, code, message):
         "error": {"code": code, "message": message},
     })
 
-
-def _extract_user(request: Request) -> int:
+def _extract_auth(request: Request, db: Session):
     auth = request.headers.get("authorization", "")
+
     if not auth.lower().startswith("bearer "):
         raise HTTPException(
-            status_code=401, detail="Missing Bearer token",
+            status_code=401,
+            detail="Missing Bearer token",
             headers={"WWW-Authenticate": _www_auth_header()},
         )
+
     token = auth.split(" ", 1)[1].strip()
-    payload = decode_access_token(token)
+
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid access token",
+            headers={"WWW-Authenticate": _www_auth_header()},
+        )
+
+    token_hash = sha256_hex(token)
+
+    grant = db.query(models.MCPAccessGrant).filter(
+        models.MCPAccessGrant.token_hash == token_hash
+    ).first()
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    if (
+        not grant
+        or grant.revoked_at is not None
+        or grant.expires_at <= now
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid, expired, or revoked MCP access token",
+            headers={"WWW-Authenticate": _www_auth_header()},
+        )
+
     try:
-        return int(payload.get("sub"))
+        backend_token = decrypt_backend_token(
+            grant.encrypted_backend_token
+        )
     except Exception:
         raise HTTPException(
-            status_code=401, detail="Invalid token subject",
+            status_code=401,
+            detail="Unable to validate linked backend credentials",
             headers={"WWW-Authenticate": _www_auth_header()},
         )
+
+    scopes = set((grant.scopes or "").split())
+
+    return grant.user_id, backend_token, scopes
 
 
 @router.get("/mcp")
@@ -82,7 +121,7 @@ async def mcp_endpoint(request: Request, db: Session = Depends(get_db)):
         return JSONResponse(status_code=202, content={})
 
     try:
-        user_id = _extract_user(request)
+        user_id, backend_token, scopes = _extract_auth(request, db)
     except HTTPException as e:
         return JSONResponse(
             status_code=e.status_code,
@@ -90,29 +129,61 @@ async def mcp_endpoint(request: Request, db: Session = Depends(get_db)):
                      "error": {"code": -32001, "message": e.detail}},
             headers=e.headers or {},
         )
-
     if method == "tools/list":
-        return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": TOOLS}}
+        if "mcp:read" not in scopes:
+            return _jsonrpc_error(
+                req_id,
+                -32003,
+                "Insufficient scope: mcp:read required"
+            )
+
+        return {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {"tools": TOOLS}
+        }
 
     if method == "tools/call":
         name = params.get("name")
         args = params.get("arguments") or {}
         fn = DISPATCH.get(name)
+
         if not fn:
             return _jsonrpc_error(req_id, -32602, f"Unknown tool: {name}")
+
+        required_scope = (
+            "mcp:write"
+            if name in ("manage_cart", "place_order")
+            else "mcp:read"
+        )
+
+        if required_scope not in scopes:
+            return _jsonrpc_error(
+                req_id,
+                -32003,
+                f"Insufficient scope: {required_scope} required"
+            )
+
         try:
             from . import metrics as _metrics
             _metrics.inc("mcp_calls_total")
         except Exception:
             pass
+
         try:
-            result = fn(db, user_id, args)
+            result = fn(db, user_id, backend_token, args)
         except Exception:
             db.rollback()
-            result = {"ok": False, "error": "Internal error while processing request."}
+            result = {
+                "ok": False,
+                "error": "Internal error while processing request."
+            }
+
         tools._audit(db, user_id, name, args, bool(result.get("ok")))
+
         return {
-            "jsonrpc": "2.0", "id": req_id,
+            "jsonrpc": "2.0",
+            "id": req_id,
             "result": {
                 "content": [{"type": "text", "text": json.dumps(result)}],
                 "isError": not bool(result.get("ok")),
@@ -120,7 +191,6 @@ async def mcp_endpoint(request: Request, db: Session = Depends(get_db)):
         }
 
     return _jsonrpc_error(req_id, -32601, f"Method not found: {method}")
-
 
 TOOLS = [
     {

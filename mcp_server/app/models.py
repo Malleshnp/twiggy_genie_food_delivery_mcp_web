@@ -1,8 +1,8 @@
-from datetime import datetime
+﻿from datetime import datetime
 from sqlalchemy import (
     Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Text, UniqueConstraint
 )
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, Mapped, mapped_column, Mapped, mapped_column
 from .database import Base
 
 class User(Base):
@@ -65,8 +65,14 @@ class Order(Base):
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
 
     __table_args__ = (
-        UniqueConstraint("user_id", "idempotency_key", name="uq_order_user_idem"),
+        UniqueConstraint(
+            "user_id",
+            "idempotency_key",
+            name="uq_orders_user_idempotency_key"
+        ),
     )
+    idempotency_key = Column(String(128), nullable=True)
+    idempotency_request_hash = Column(String(64), nullable=True)
 
 class OrderItem(Base):
     __tablename__ = "order_items"
@@ -121,3 +127,28 @@ class RevokedToken(Base):
     id = Column(Integer, primary_key=True)
     jti = Column(String(64), unique=True, index=True, nullable=False)
     revoked_at = Column(DateTime, default=datetime.utcnow)
+
+class OAuthPendingCredential(Base):
+    __tablename__ = "oauth_pending_credentials"
+
+    id = Column(Integer, primary_key=True, index=True)
+    code_hash = Column(String(64), unique=True, nullable=False, index=True)
+    user_id = Column(Integer, nullable=False, index=True)
+    encrypted_backend_token = Column(Text, nullable=False)
+    scopes = Column(String(500), nullable=False, default="mcp:read")
+    expires_at = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class MCPAccessGrant(Base):
+    __tablename__ = "mcp_access_grants"
+
+    id = Column(Integer, primary_key=True, index=True)
+    token_hash = Column(String(64), unique=True, nullable=False, index=True)
+    user_id = Column(Integer, nullable=False, index=True)
+    scopes = Column(String(500), nullable=False, default="mcp:read")
+    encrypted_backend_token = Column(Text, nullable=False)
+    expires_at = Column(DateTime, nullable=False)
+    revoked_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+

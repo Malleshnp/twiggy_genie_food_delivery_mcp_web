@@ -39,7 +39,7 @@ redis_client = redis.from_url(REDIS_URL, decode_responses=True)
 
 # ==================== REDIS SESSION ====================
 def _key(user_id, session_id):
-    return f"foodhub:genie:{user_id}:{session_id}"
+    return f"Twiggy Genie:genie:{user_id}:{session_id}"
 
 
 async def load_session(user_id, session_id):
@@ -474,7 +474,7 @@ async def _gemini_handle(user_id, session_id, sess, user_text):
         return None
 
     system = (
-        "You are Genie, the FoodHub food-ordering assistant. "
+        "You are Genie, the Twiggy Genie food-ordering assistant. "
         "Use the provided tools to search restaurants, view menus, edit the cart, "
         "save the delivery address, show the cart, track orders, and prepare checkout.\n"
         "Rules:\n"
@@ -566,7 +566,7 @@ async def handle_chat(user_id, session_id, user_text):
         if not sess.get("cart"):
             return {"reply": "Your cart is empty."}
 
-        lock_key = f"foodhub:genie:lock:{user_id}:{session_id}"
+        lock_key = f"Twiggy Genie:genie:lock:{user_id}:{session_id}"
         locked = await redis_client.set(lock_key, "1", nx=True, ex=10)
         if not locked:
             return {"reply": "Your order is already being processed."}
