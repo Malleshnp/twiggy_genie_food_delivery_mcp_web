@@ -39,7 +39,7 @@ Twiggy_genie/
 
 
 
-### MCP Architecture
+### Twiggy_Genie
 
 ```mermaid
 
