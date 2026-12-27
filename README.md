@@ -39,6 +39,36 @@ Twiggy_genie/
 
 ---
 
+Twiggy Genie order lifecycle
+1. Customer places an order
+   
+   The customer browses a restaurant, selects food, reviews the cart, enters delivery details and submits checkout.
+2. Backend creates the order
+   
+   The order is stored with its delivery address, payment method and optional delivery coordinates.
+3. Restaurant receives the order
+   
+   The owner dashboard is intended to show the incoming order for restaurant processing.
+4. Restaurant processes the order
+   
+   The restaurant accepts the order, prepares the food and marks it ready for pickup.
+5. Delivery partner handles the delivery
+   
+   The rider views assigned delivery information, shares GPS location and progresses through the delivery workflow.
+6. Rider navigates to the customer
+   
+   The navigation link uses saved customer coordinates when available, otherwise it uses the delivery address.
+7. Delivery is completed
+   
+   The rider marks the order delivered and the backend validates and saves the status update.
+8. Customer sees the order progress
+   
+   The customer order view can show the updated order status when the tracking interface retrieves the latest backend data.
+
+
+
+
+
 ## Quick Start (End-to-End)
 
 ### 1. Configure Environment Variables
