@@ -14,59 +14,46 @@ The MCP server does not replace the FastAPI backend and does not independently o
 ### MCP Architecture
 
 ```mermaid
+
 flowchart TB
-    subgraph CLIENT["AI Integration"]
-        AI[AI Assistant]
-        CLIENT_APP[MCP Compatible Client]
+    subgraph FRONTEND["1. FRONTEND"]
+        C[Customer Dashboard]
+        O[Owner Dashboard]
+        R[Delivery Partner Dashboard]
     end
 
-    subgraph AUTH["Authorization Layer"]
-        DISCOVERY[OAuth Discovery]
-        PKCE[OAuth 2.1 and PKCE]
-        AUTH_PAGE[Customer Authorization]
+    subgraph BACKEND["2. BACKEND"]
+        AUTH[Authentication and RBAC]
+        API[FastAPI REST APIs]
+        BL[Business Logic]
     end
 
-    subgraph MCP["Twiggy Genie MCP Server"]
-        HTTP[Streamable HTTP Transport]
-        SESSION[MCP Session Management]
-        TOKEN[Access Token Validation]
-        SCOPES[Scope Authorization]
-        REGISTRY[Tool Registry]
-        DISPATCH[Tool Dispatcher]
-        CONFIRM[Order Confirmation State]
-        AUDIT[MCP Audit Records]
+    subgraph DATABASE["DATABASE"]
+        DB[(Supabase PostgreSQL)]
+        GEO[PostGIS]
+    end
+
+    subgraph MCP["3. MCP SERVER"]
+        OAUTH[OAuth 2.1 + PKCE]
+        TOOLS[MCP Tools]
         HTTPX[HTTPX Backend Client]
     end
 
-    subgraph BACKEND["FastAPI Backend"]
-        API[REST API]
-        RBAC[Authentication and Authorization]
-        BUSINESS[Business Logic]
-    end
+    AI[AI Assistant / MCP Client]
 
-    DB[(Supabase PostgreSQL)]
+    C --> AUTH
+    O --> AUTH
+    R --> AUTH
+    AUTH --> API
+    API --> BL
+    BL --> DB
+    DB --- GEO
 
-    AI --> CLIENT_APP
-    CLIENT_APP --> DISCOVERY
-    DISCOVERY --> PKCE
-    PKCE --> AUTH_PAGE
-    AUTH_PAGE --> PKCE
+    AI --> OAUTH
+    OAUTH --> TOOLS
+    TOOLS --> HTTPX
+    HTTPX --> AUTH
 
-    CLIENT_APP --> HTTP
-    HTTP --> SESSION
-    SESSION --> TOKEN
-    TOKEN --> SCOPES
-    SCOPES --> REGISTRY
-    REGISTRY --> DISPATCH
-
-    DISPATCH --> CONFIRM
-    DISPATCH --> AUDIT
-    DISPATCH --> HTTPX
-
-    HTTPX --> API
-    API --> RBAC
-    RBAC --> BUSINESS
-    BUSINESS --> DB
 ```
 
 ## 2. Technology Stack
