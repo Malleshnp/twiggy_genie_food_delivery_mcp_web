@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException, WebSocket, WebSocketDisconnect, Request
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import text, select
 from geoalchemy2.elements import WKTElement
 from jose import jwt, JWTError
@@ -67,6 +67,9 @@ class CartItemAddIn(BaseModel):
 class CartItemQuantityIn(BaseModel):
     quantity: int = Field(ge=1, le=50)
 
+class MultiCheckoutIn(BaseModel):
+    delivery_address: str = Field(min_length=5, max_length=1000)
+    payment_method: str = "cod"
 
 class AddressCreateIn(BaseModel):
     label: str = Field(default="Home", max_length=50)
@@ -768,14 +771,7 @@ def add_cart_item(
     user=Depends(require_roles("customer"))
 ):
     try:
-
-        # Lock the customer's cart while changing its contents.
-        cart = db.scalar(
-            select(Cart)
-            .where(Cart.id == cart.id)
-            .with_for_update()
-        )
-
+        # 1. Validate the menu item.
         item = db.get(MenuItem, data.menu_item_id)
 
         if not item or not item.is_available:
@@ -784,6 +780,7 @@ def add_cart_item(
                 detail="Menu item is unavailable"
             )
 
+        # 2. Validate the restaurant.
         restaurant = db.get(Restaurant, item.restaurant_id)
 
         if not restaurant or not restaurant.is_open:
@@ -791,13 +788,29 @@ def add_cart_item(
                 status_code=400,
                 detail="Restaurant is unavailable"
             )
+
+        # 3. Get or create this customer's cart for this restaurant.
+        # The helper locks an existing cart.
         cart = get_or_create_cart(
             db,
             user.id,
             item.restaurant_id
-)
+        )
 
+        # 4. Lock the cart row before modifying its items.
+        cart = db.scalar(
+            select(Cart)
+            .where(Cart.id == cart.id)
+            .with_for_update()
+        )
 
+        if not cart:
+            raise HTTPException(
+                status_code=500,
+                detail="Could not load customer cart"
+            )
+
+        # 5. Find an existing item in this cart.
         existing = db.scalar(
             select(CartItem).where(
                 CartItem.cart_id == cart.id,
@@ -815,7 +828,14 @@ def add_cart_item(
                 )
 
             existing.quantity = new_quantity
+
         else:
+            if data.quantity > 50:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Maximum quantity per item is 50"
+                )
+
             db.add(
                 CartItem(
                     cart_id=cart.id,
@@ -824,10 +844,11 @@ def add_cart_item(
                 )
             )
 
+        # 6. Update and commit.
         cart.updated_at = datetime.now(timezone.utc)
-
         db.commit()
 
+        # 7. Reload the cart with its updated items.
         cart = db.scalar(
             select(Cart).where(Cart.id == cart.id)
         )
@@ -837,6 +858,7 @@ def add_cart_item(
     except HTTPException:
         db.rollback()
         raise
+
     except Exception:
         db.rollback()
         raise
@@ -1144,19 +1166,262 @@ def create_order(
     return {"data": order_json(order)}
 
 
-@app.get("/api/orders")
-def list_orders(db: Session = Depends(get_db), user=Depends(get_current_user)):
-    stmt = select(Order).order_by(Order.created_at.desc())
-    if user.role == "customer":
-        stmt = stmt.where(Order.customer_id == user.id)
-    elif user.role == "delivery_partner":
-        stmt = stmt.where((Order.delivery_partner_id == user.id) | ((Order.delivery_partner_id == None) & (Order.status == "READY")))
-    elif user.role == "restaurant_owner":
-        restaurant_ids = select(Restaurant.id).where(Restaurant.owner_id == user.id)
-        stmt = stmt.where(Order.restaurant_id.in_(restaurant_ids))
-    rows = db.scalars(stmt).all()
-    return {"data": [order_json(o) for o in rows]}
+@app.post("/api/orders/multi-checkout")
+def multi_checkout(
+    data: MultiCheckoutIn,
+    db: Session = Depends(get_db),
+    user=Depends(require_roles("customer"))
+):
+    if data.payment_method not in ("card", "upi", "cod"):
+        raise HTTPException(
+            status_code=400,
+            detail="payment_method must be card, upi, or cod"
+        )
 
+    try:
+        # Lock all carts belonging to this customer.
+        carts = db.scalars(
+            select(Cart)
+            .where(Cart.user_id == user.id)
+            .order_by(Cart.id)
+            .with_for_update()
+        ).all()
+
+        # Ignore empty carts.
+        carts = [cart for cart in carts if cart.items]
+
+        if not carts:
+            raise HTTPException(
+                status_code=400,
+                detail="Your cart is empty."
+            )
+
+        created_orders = []
+        combined_subtotal = Decimal("0.00")
+        combined_gst = Decimal("0.00")
+        combined_delivery = Decimal("0.00")
+        combined_platform = Decimal("0.00")
+        combined_total = Decimal("0.00")
+
+        for cart in carts:
+            if not cart.restaurant_id:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Cart {cart.id} has no restaurant."
+                )
+
+            restaurant = db.get(Restaurant, cart.restaurant_id)
+
+            if not restaurant or not restaurant.is_open:
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        f"{restaurant.name if restaurant else 'A restaurant'} "
+                        "is unavailable."
+                    )
+                )
+
+            lines = []
+            subtotal = Decimal("0.00")
+
+            for cart_line in cart.items:
+                item = db.get(MenuItem, cart_line.menu_item_id)
+
+                if (
+                    not item
+                    or item.restaurant_id != restaurant.id
+                    or not item.is_available
+                ):
+                    raise HTTPException(
+                        status_code=400,
+                        detail=(
+                            f"{cart_line.menu_item_id} is unavailable "
+                            f"at {restaurant.name}."
+                        )
+                    )
+
+                quantity = int(cart_line.quantity)
+
+                if quantity < 1 or quantity > 50:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Invalid cart quantity."
+                    )
+
+                unit_price = money(item.price)
+                lines.append((item, quantity, unit_price))
+                subtotal += unit_price * quantity
+
+            subtotal = money(subtotal)
+            gst = money(
+                subtotal * GST_PERCENT / Decimal("100")
+            )
+
+            delivery_fee = (
+                Decimal("0.00")
+                if subtotal >= FREE_DELIVERY_ABOVE
+                else money(DELIVERY_FEE)
+            )
+
+            platform_fee = money(PLATFORM_FEE)
+
+            total = money(
+                subtotal + gst + delivery_fee + platform_fee
+            )
+
+            order = Order(
+                customer_id=user.id,
+                restaurant_id=restaurant.id,
+                delivery_address=data.delivery_address,
+                payment_method=data.payment_method,
+                payment_status=(
+                    "PENDING"
+                    if data.payment_method != "cod"
+                    else "PAY_ON_DELIVERY"
+                ),
+                subtotal=subtotal,
+                gst=gst,
+                delivery_fee=delivery_fee,
+                platform_fee=platform_fee,
+                total=total
+            )
+
+            for item, quantity, unit_price in lines:
+                order.items.append(
+                    OrderItem(
+                        menu_item_id=item.id,
+                        item_name=item.name,
+                        unit_price=unit_price,
+                        quantity=quantity
+                    )
+                )
+
+            db.add(order)
+            db.flush()
+
+            log_status_history(
+                db,
+                order.id,
+                order.status or "PLACED",
+                user.id
+            )
+
+            log_payment_event(
+                db,
+                order.id,
+                "initiated",
+                float(order.total),
+                order.payment_method
+            )
+
+            created_orders.append(order)
+
+            combined_subtotal += subtotal
+            combined_gst += gst
+            combined_delivery += delivery_fee
+            combined_platform += platform_fee
+            combined_total += total
+
+        # Remove all customer carts only after every order is created.
+        for cart in carts:
+            db.query(CartItem).filter(
+                CartItem.cart_id == cart.id
+            ).delete(synchronize_session=False)
+
+            db.delete(cart)
+
+        # One transaction: all orders and cart clearing succeed together.
+        db.commit()
+
+        for order in created_orders:
+            db.refresh(order)
+
+        return {
+            "data": {
+                "orders": [
+                    order_json(order)
+                    for order in created_orders
+                ],
+                "order_ids": [
+                    order.id for order in created_orders
+                ],
+                "restaurant_count": len(created_orders),
+                "subtotal": float(money(combined_subtotal)),
+                "gst": float(money(combined_gst)),
+                "delivery_fee": float(money(combined_delivery)),
+                "platform_fee": float(money(combined_platform)),
+                "total": float(money(combined_total))
+            }
+        }
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Checkout failed. No orders were placed. Please try again."
+        )
+
+
+
+@app.get("/api/orders")
+def list_orders(
+    limit: int = 100,
+    offset: int = 0,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user)
+):
+    # Keep pagination within safe limits.
+    limit = max(1, min(limit, 100))
+    offset = max(0, offset)
+
+    filters = []
+
+    if user.role == "customer":
+        filters.append(Order.customer_id == user.id)
+
+    elif user.role == "delivery_partner":
+        filters.append(
+            (Order.delivery_partner_id == user.id)
+            | (
+                (Order.delivery_partner_id.is_(None))
+                & (Order.status == "READY")
+            )
+        )
+
+    elif user.role == "restaurant_owner":
+        restaurant_ids = select(Restaurant.id).where(
+            Restaurant.owner_id == user.id
+        )
+        filters.append(Order.restaurant_id.in_(restaurant_ids))
+
+    # Count matching orders for pagination.
+    total = db.scalar(
+        select(func.count(Order.id)).where(*filters)
+    ) or 0
+
+    # Fetch orders and their items in batches.
+    stmt = (
+        select(Order)
+        .where(*filters)
+        .options(selectinload(Order.items))
+        .order_by(Order.created_at.desc(), Order.id.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+
+    rows = db.scalars(stmt).all()
+
+    return {
+        "data": [order_json(order) for order in rows],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "has_more": offset + len(rows) < total
+    }
 
 @app.get("/api/orders/{order_id}")
 def get_order(order_id: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
@@ -1373,7 +1638,7 @@ def accept_delivery_order(order_id: int, db: Session = Depends(get_db),
     if not order or order.status.upper() != "READY" or order.delivery_partner_id is not None:
         raise HTTPException(status_code=409, detail="Order is no longer available")
     order.delivery_partner_id = rider.id
-    order.status = "OUT_FOR_DELIVERY"
+    order.status = "ASSIGNED"
     db.commit()
     db.refresh(order)
     return order_json(order)

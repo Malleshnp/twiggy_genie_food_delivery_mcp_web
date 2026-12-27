@@ -2,7 +2,17 @@
 (function () {
   "use strict";
 
-  const STATUS_FLOW = ["New", "Preparing", "Ready", "Out for delivery", "Delivered"];
+  const OWNER_NEXT_STATUS = {
+  "New": "ACCEPTED",
+  "Accepted": "PREPARING",
+  "Preparing": "READY"
+};
+
+const OWNER_ACTION_LABELS = {
+  ACCEPTED: "Accept order",
+  PREPARING: "Start preparing",
+  READY: "Mark ready"
+};
 
   let orders = [];
   let menu = [];
@@ -326,35 +336,62 @@ async function loadData() {
         ["Ready",        orders.filter(o => o.status === "Ready").length]
       ]);
       head.innerHTML = `<th>Order</th><th>Customer</th><th>Status</th><th>Total</th><th>Action</th>`;
+
       body.innerHTML = orders.map(o => {
         const nextStatus = nextStatusFor(o.status);
+
+        const fallbackLabel = {
+          "Ready": "Waiting for delivery partner",
+          "Out for delivery": "With delivery partner",
+          "Delivered": "Delivered",
+          "Cancelled": "Cancelled"
+        }[o.status] || o.status;
+
         return `
           <tr>
             <td>#${o.id}<br><small class="table-subtext">${o.time || ""}</small></td>
             <td>${o.customer}</td>
             <td>${o.status}</td>
-            <td>₹${(o.total ?? 0).toFixed(2)}</td>
+            <td>₹${Number(o.total ?? 0).toFixed(2)}</td>
             <td>
               ${nextStatus
-                ? `<button class="table-action advance-order" data-id="${o.id}" data-next="${nextStatus}">→ ${nextStatus}</button>`
-                : `<span class="completed-label">Delivered</span>`}
+                ? `<button class="table-action advance-order status-action status-${nextStatus.toLowerCase().replace(/\s+/g, "-")}"
+                    data-id="${o.id}"
+                    data-next="${nextStatus}">
+                    → ${OWNER_ACTION_LABELS[nextStatus]}
+                  </button>`
+                : `<span class="completed-label">${fallbackLabel}</span>`}
             </td>
           </tr>`;
       }).join("") || `<tr><td colspan="5" class="empty-table">No orders.</td></tr>`;
 
       body.querySelectorAll(".advance-order").forEach(btn => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", async () => {
           const id = btn.dataset.id;
           const next = btn.dataset.next;
-          API.updateOrder(id, { status: next });
-          loadData();
-          renderSecondary(page);
-          renderOrders();
-          updateFilterCounts();
-          updateNotificationBadge();
-          showToast(`Order #${id} → ${next}`);
+
+          btn.disabled = true;
+
+          try {
+            await api.patch(`/orders/${encodeURIComponent(id)}/status`, {
+              status: next
+            });
+
+            await loadData();
+            renderSecondary(page);
+            renderOrders();
+            updateFilterCounts();
+            updateNotificationBadge();
+
+            showToast(`Order #${id} updated successfully.`);
+          } catch (error) {
+            console.error("Order status update failed:", error);
+            btn.disabled = false;
+            showToast(error.message || "Could not update order status.");
+          }
         });
       });
+
       return;
     }
 
@@ -535,10 +572,8 @@ async function loadData() {
   }
 
   function nextStatusFor(current) {
-    const i = STATUS_FLOW.indexOf(current);
-    if (i === -1 || i === STATUS_FLOW.length - 1) return null;
-    return STATUS_FLOW[i + 1];
-  }
+  return OWNER_NEXT_STATUS[current] || null;
+}
 
   // ---------- page navigation ----------
   function navigateTo(page) {

@@ -47,12 +47,16 @@ function saveCart() {
 }
 
 function cartLines() {
-  return Object.entries(state.cart.items || {})
-    .map(([id, quantity]) => ({
-      id: Number(id),
-      quantity: Number(quantity)
+  return (state.carts || []).flatMap(cart =>
+    (cart.items || []).map(line => ({
+      id: Number(line.menu_item_id),
+      quantity: Number(line.quantity),
+      cartId: Number(cart.id),
+      restaurantId: Number(cart.restaurant_id),
+      restaurantName: cart.restaurant_name || `Restaurant #${cart.restaurant_id}`,
+      item: line.menu_item || {}
     }))
-    .filter(item => item.id > 0 && item.quantity > 0);
+  ).filter(line => line.id > 0 && line.quantity > 0);
 }
 
 async function loadDatabaseCart() {
@@ -61,103 +65,29 @@ async function loadDatabaseCart() {
 
   state.carts = Array.isArray(data.carts) ? data.carts : [];
 
-  // Keep the previously selected restaurant if its cart still exists.
-  let selected = state.carts.find(
-    cart => Number(cart.id) === Number(state.selectedCartId)
-  );
+  const lines = cartLines();
 
-  // Otherwise select the first cart that contains items.
-  if (!selected) {
-    selected = state.carts.find(
-      cart => Array.isArray(cart.items) && cart.items.length > 0
-    );
-  }
-
-  state.selectedCartId = selected ? Number(selected.id) : null;
+  state.menuItems = lines.map(line => ({
+    ...line.item,
+    id: line.id,
+    restaurant_id: line.restaurantId
+  }));
 
   state.cart = {
-    restaurantId: selected ? Number(selected.restaurant_id) : null,
+    restaurantId: null,
     items: Object.fromEntries(
-      (selected?.items || []).map(line => [
-        String(line.menu_item_id),
-        Number(line.quantity)
-      ])
+      lines.map(line => [String(line.id), line.quantity])
     )
   };
 
-  state.restaurantId = state.cart.restaurantId;
+  state.restaurantId = state.carts.find(
+    cart => (cart.items || []).length > 0
+  )?.restaurant_id || null;
 
-  state.menuItems = (selected?.items || [])
-    .map(line => line.menu_item)
-    .filter(Boolean);
+  state.selectedCartId = null;
+  state.restaurant = null;
 
   return data;
-}
-function renderRestaurantSelectors() {
-  const selectors = [
-    $('cartRestaurantSelect'),
-    $('checkoutRestaurantSelect')
-  ].filter(Boolean);
-
-  selectors.forEach(select => {
-    select.replaceChildren();
-
-    state.carts.forEach(cart => {
-      const option = document.createElement('option');
-      option.value = String(cart.id);
-
-      const count = (cart.items || []).reduce(
-        (sum, item) => sum + Number(item.quantity || 0),
-        0
-      );
-
-      option.textContent =
-        `${cart.restaurant_name || 'Restaurant #' + cart.restaurant_id} (${count} items)`;
-
-      select.appendChild(option);
-    });
-
-    select.value = state.selectedCartId
-      ? String(state.selectedCartId)
-      : '';
-  });
-}
-
-async function selectRestaurantCart(cartId) {
-  const selected = state.carts.find(
-    cart => Number(cart.id) === Number(cartId)
-  );
-
-  if (!selected) return;
-
-  state.selectedCartId = Number(selected.id);
-
-  await loadDatabaseCart();
-
-  state.restaurant = null;
-  state.preview = null;
-
-  renderRestaurantSelectors();
-
-  if (!state.restaurantId || !cartLines().length) {
-    renderCartItems();
-    return;
-  }
-
-  const response = await api.get(
-    '/restaurants/' + encodeURIComponent(state.restaurantId)
-  );
-
-  const data = unwrap(response);
-  state.restaurant = data.restaurant || data;
-
-  state.menuItems = flattenMenu([
-    ...(state.restaurant.menu_items || state.restaurant.menu || []),
-    ...state.menuItems
-  ]);
-
-  renderCartItems();
-  await refreshBill();
 }
 
 function unwrap(response) {
@@ -210,28 +140,14 @@ async function loadCheckoutData() {
   try {
     await loadDatabaseCart();
 
-    if (!state.restaurantId || !cartLines().length) {
-      renderCartItems();
-      showCheckoutError('Your cart is empty. Add items before checkout.');
+    renderCartItems();
+
+    if (!cartLines().length) {
+      showCheckoutError(
+        'Your cart is empty. Add items before checkout.'
+      );
       return;
     }
-
-    const response = await api.get(
-      '/restaurants/' + encodeURIComponent(state.restaurantId)
-    );
-
-    const data = unwrap(response);
-
-    state.restaurant = data.restaurant || data;
-
-    const menu = [
-      ...(state.restaurant.menu_items || state.restaurant.menu || []),
-      ...state.menuItems
-    ];
-
-    state.menuItems = flattenMenu(menu);
-
-    renderCartItems();
 
     try {
       await loadAddresses();
@@ -273,15 +189,16 @@ function getCartItemsHost() {
   return host;
 }
 
+
 function renderCartItems() {
   const hosts = [
     $('cartPageCartItems'),
     $('checkoutCartItems')
   ].filter(Boolean);
 
-  const lines = cartLines();
-
   hosts.forEach(host => host.replaceChildren());
+
+  const lines = cartLines();
 
   if (!lines.length) {
     hosts.forEach(host => {
@@ -291,50 +208,72 @@ function renderCartItems() {
       host.appendChild(message);
     });
 
-    setText('cartQty', '0');
-    setText('qty', '0');
-    setText('cartPrice', money(0));
-    setText('itemPrice', money(0));
-    setText('cartSubtotal', money(0));
+    ['cartQty', 'qty'].forEach(id => setText(id, '0'));
+
+    [
+      'cartPrice', 'itemPrice', 'cartSubtotal',
+      'bagItems', 'bagDelivery', 'bagTax', 'bagDiscount',
+      'bagTotal', 'paymentTotal', 'reviewItems',
+      'finalItems', 'finalDiscount', 'finalDelivery',
+      'finalTax', 'finalTip', 'finalTotal', 'placeAmount',
+      'successTotal'
+    ].forEach(id => setText(id, money(0)));
 
     return;
   }
 
-  let totalQuantity = 0;
-  let subtotal = 0;
+  const totalQuantity = lines.reduce(
+    (sum, line) => sum + line.quantity,
+    0
+  );
 
-  lines.forEach(line => {
-    const item = getMenuItem(line.id);
+  const subtotal = lines.reduce(
+    (sum, line) =>
+      sum + Number(line.item?.price || 0) * line.quantity,
+    0
+  );
 
-    if (!item) return;
+  hosts.forEach(host => {
+    let currentRestaurant = null;
+    let restaurantGroup = null;
 
-    const quantity = line.quantity;
-    const price = Number(item.price || 0);
-    const lineTotal = price * quantity;
+    lines.forEach(line => {
+      const item = line.item || {};
+      const price = Number(item.price || 0);
+      const quantity = line.quantity;
+      const lineTotal = price * quantity;
 
-    totalQuantity += quantity;
-    subtotal += lineTotal;
+      if (currentRestaurant !== line.restaurantId) {
+        currentRestaurant = line.restaurantId;
 
-    hosts.forEach(host => {
+        restaurantGroup = document.createElement('section');
+        restaurantGroup.className = 'panel';
+
+        const restaurantHeading = document.createElement('h3');
+        restaurantHeading.textContent = line.restaurantName;
+
+        restaurantGroup.appendChild(restaurantHeading);
+        host.appendChild(restaurantGroup);
+      }
+
       const row = document.createElement('article');
       row.className = 'panel item';
 
       const details = document.createElement('div');
 
       const heading = document.createElement('h3');
-      heading.textContent = item.name;
+      heading.textContent = item.name || `Item #${line.id}`;
 
       const description = document.createElement('p');
       description.className = 'muted';
-      description.textContent =
-        item.description || item.category || '';
+      description.textContent = item.description || '';
 
       const controls = document.createElement('div');
       controls.className = 'qty';
 
       const minus = document.createElement('button');
       minus.type = 'button';
-      minus.textContent = '−';
+      minus.textContent = '-';
       minus.addEventListener('click', () => {
         changeItemQty(line.id, -1);
       });
@@ -356,7 +295,7 @@ function renderCartItems() {
       amount.textContent = money(lineTotal);
 
       row.append(details, amount);
-      host.appendChild(row);
+      restaurantGroup.appendChild(row);
     });
   });
 
@@ -367,51 +306,37 @@ function renderCartItems() {
   setText('cartSubtotal', money(subtotal));
 }
 
+
 async function changeItemQty(itemId, change) {
-  const current = Number(state.cart.items[itemId] || 0);
-  const next = current + change;
+  const line = cartLines().find(
+    item => Number(item.id) === Number(itemId)
+  );
+
+  if (!line) return;
+
+  const next = line.quantity + change;
 
   if (next > 50) return;
 
-  if (next <= 0) {
-    delete state.cart.items[itemId];
-  } else {
-    state.cart.items[itemId] = next;
-  }
+  try {
+    if (next <= 0) {
+      await api.delete('/cart/items/' + encodeURIComponent(itemId));
+    } else {
+      await api.patch(
+        '/cart/items/' + encodeURIComponent(itemId),
+        { quantity: next }
+      );
+    }
 
-  saveCart();
-
-  state.preview = null;
-
-  // Update both cart screens immediately.
-  renderCartItems();
-
-  if (!cartLines().length) {
-    state.cart.items = {};
-    saveCart();
+    await loadDatabaseCart();
 
     renderCartItems();
+    await refreshBill();
 
-    [
-      'bagItems', 'bagDelivery', 'bagTax', 'bagDiscount',
-      'bagTotal', 'paymentTotal', 'reviewItems',
-      'finalItems', 'finalDiscount', 'finalDelivery',
-      'finalTax', 'finalTip', 'finalTotal', 'placeAmount'
-    ].forEach(id => setText(id, money(0)));
-
-    setText('deliveryError', 'Your cart is empty. Add items to continue.');
-    setText('paymentError', 'Your cart is empty.');
-
-    if ($('placeOrder')) $('placeOrder').disabled = true;
-    if ($('toDelivery')) $('toDelivery').disabled = true;
-
-    return;
+  } catch (error) {
+    console.error('Cart update failed:', error);
+    showCheckoutError(error.message || 'Could not update your cart.');
   }
-
-  if ($('placeOrder')) $('placeOrder').disabled = false;
-  if ($('toDelivery')) $('toDelivery').disabled = false;
-
-  await refreshBill();
 }
 
 /* -------------------- Backend addresses -------------------- */
@@ -503,34 +428,63 @@ function selectSavedAddress(addressId) {
 }
 
 /* -------------------- Backend price preview -------------------- */
-
 function orderPayload() {
   return {
-    restaurant_id: state.restaurantId,
-    items: cartLines().map(line => ({
-      menu_item_id: line.id,
-      quantity: line.quantity
-    })),
-    delivery_address: getAddressText() || 'Address pending',
+    delivery_address: getAddressText(),
     payment_method: state.payment
   };
 }
 
 async function refreshBill() {
-  if (!state.restaurantId || !cartLines().length) return;
+  const carts = (state.carts || []).filter(
+    cart => (cart.items || []).length > 0
+  );
+
+  if (!carts.length) {
+    state.preview = null;
+    renderBill({});
+    return;
+  }
 
   try {
-    const response = await api.post(
-      '/orders/preview',
-      orderPayload()
+    const bills = await Promise.all(
+      carts.map(async cart => {
+        const response = await api.post('/orders/preview', {
+          restaurant_id: Number(cart.restaurant_id),
+          items: (cart.items || []).map(line => ({
+            menu_item_id: Number(line.menu_item_id),
+            quantity: Number(line.quantity)
+          })),
+          delivery_address: getAddressText() || 'Address pending',
+          payment_method: state.payment
+        });
+
+        return unwrap(response);
+      })
     );
 
-    state.preview = unwrap(response);
-    renderBill(state.preview);
+    const combined = bills.reduce((total, bill) => {
+      total.subtotal += Number(bill.subtotal || 0);
+      total.gst += Number(bill.gst || 0);
+      total.delivery_fee += Number(bill.delivery_fee || 0);
+      total.platform_fee += Number(bill.platform_fee || 0);
+      total.total += Number(bill.total || 0);
+      return total;
+    }, {
+      subtotal: 0,
+      gst: 0,
+      delivery_fee: 0,
+      platform_fee: 0,
+      total: 0
+    });
+
+    state.preview = combined;
+    renderBill(combined);
+
   } catch (error) {
     state.preview = null;
     showCheckoutError(
-      error.message || 'Could not calculate your order total.'
+      error.message || 'Could not calculate your combined order total.'
     );
   }
 }
@@ -795,11 +749,10 @@ function applyCoupon() {
 
 
 /* -------------------- Place actual backend order -------------------- */
-
 async function placeOrder() {
   if (state.loading) return;
 
-  if (!state.restaurantId || !cartLines().length) {
+  if (!cartLines().length) {
     setText('paymentError', 'Your cart is empty.');
     return;
   }
@@ -809,7 +762,9 @@ async function placeOrder() {
     return;
   }
 
-  if (!getAddressText() || getAddressText().length < 5) {
+  const address = getAddressText();
+
+  if (!address || address.length < 5) {
     setText('paymentError', 'Please enter a valid delivery address.');
     showStep(2);
     return;
@@ -818,56 +773,86 @@ async function placeOrder() {
   state.loading = true;
 
   const button = $('placeOrder');
+
   if (button) {
     button.disabled = true;
-    button.textContent = 'Placing order...';
+    button.textContent = 'Placing orders...';
   }
 
   try {
-    // The backend recalculates all prices during order creation.
-    const response = await api.post('/orders', orderPayload());
-    const order = unwrap(response);
+    // Backend creates one order per restaurant in one transaction.
+    const response = await api.post(
+      '/orders/multi-checkout',
+      {
+        delivery_address: address,
+        payment_method: 'cod'
+      }
+    );
 
-    if (!order.id) {
-      throw new Error('The backend did not return an order ID.');
+    const result = unwrap(response);
+    const orders = Array.isArray(result.orders) ? result.orders : [];
+    const orderIds = Array.isArray(result.order_ids)
+      ? result.order_ids
+      : orders.map(order => order.id);
+
+    if (!orders.length || !orderIds.length) {
+      throw new Error('The backend did not return the created orders.');
     }
 
-    state.order = order;
+    state.order = orders[0];
 
-    setText('orderId', '#' + order.id);
+    setText(
+      'orderId',
+      orderIds.map(id => '#' + id).join(', ')
+    );
+
     setText('successPayment', 'Cash on Delivery');
-    setText('successTotal', money(order.total));
+
+    const combinedTotal = Number(
+      result.total ??
+      orders.reduce((sum, order) => sum + Number(order.total || 0), 0)
+    );
+
+    setText('successTotal', money(combinedTotal));
 
     const statusElement =
       $('success')?.querySelector('.panel .row:last-child b');
 
     if (statusElement) {
-      statusElement.textContent = order.status || 'PLACED';
+      statusElement.textContent = 'Orders placed';
     }
 
-    // Clear the local cart only after the backend confirms the order.
-    state.cart.items = {};
-    saveCart();
+    // Backend has confirmed all orders and cleared the database carts.
+    state.carts = [];
+    state.cart = { restaurantId: null, items: {} };
+    state.restaurantId = null;
+    state.menuItems = [];
+    state.preview = null;
 
+    renderCartItems();
     showStep(4);
+
   } catch (error) {
+    console.error('Multi-restaurant checkout failed:', error);
+
     setText(
       'paymentError',
-      error.message || 'Order could not be placed. Please try again.'
+      error.message || 'Orders could not be placed. Please try again.'
     );
+
   } finally {
     state.loading = false;
 
     if (button) {
       button.disabled = false;
       button.innerHTML = 'Place Order · <span id="placeAmount"></span>';
+
       if (state.preview) {
         setText('placeAmount', money(state.preview.total));
       }
     }
   }
 }
-
 /* -------------------- Other original interactions -------------------- */
 
 function goToMenu() {
@@ -888,13 +873,7 @@ function bind(id, event, callback) {
 function bindCheckoutEvents() {
   bind('checkoutButton', 'click', openCheckout);
   bind('backButton', 'click', goBack);
-    bind('cartRestaurantSelect', 'change', event => {
-    selectRestaurantCart(event.target.value).catch(console.error);
-  });
 
-  bind('checkoutRestaurantSelect', 'change', event => {
-    selectRestaurantCart(event.target.value).catch(console.error);
-  });
 
 
   bind('addItems', 'click', goToMenu);

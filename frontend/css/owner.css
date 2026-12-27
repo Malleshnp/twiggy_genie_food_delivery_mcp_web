@@ -603,3 +603,107 @@ td { color: #555; }
     color: #555 !important;
   }
 }
+/* =========================================
+   TWIGGY GENIE - OWNER ORDER STATUS COLORS
+   ========================================= */
+
+/* Smooth dashboard status badges */
+.order-card .status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+/* Accepted - Blue */
+.order-card .status.accepted,
+.status-action.status-accepted {
+  background: #DBEAFE;
+  color: #2563EB;
+}
+
+/* Preparing - Amber */
+.order-card .status.preparing,
+.status-action.status-preparing {
+  background: #FEF3C7;
+  color: #D97706;
+}
+
+/* Ready - Green */
+.order-card .status.ready,
+.status-action.status-ready {
+  background: #DCFCE7;
+  color: #16A34A;
+}
+
+/* New order - Neutral */
+.order-card .status.new {
+  background: #F1F5F9;
+  color: #475569;
+}
+
+/* Orders table action buttons */
+.status-action {
+  border: 1px solid transparent;
+  padding: 9px 14px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.2s ease;
+}
+
+/* Hover effects */
+.status-action:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.status-action.status-accepted:hover:not(:disabled) {
+  background: #2563EB;
+  color: #FFFFFF;
+}
+
+.status-action.status-preparing:hover:not(:disabled) {
+  background: #D97706;
+  color: #FFFFFF;
+}
+
+.status-action.status-ready:hover:not(:disabled) {
+  background: #16A34A;
+  color: #FFFFFF;
+}
+
+/* While backend update is processing */
+.status-action:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Keyboard accessibility */
+.status-action:focus-visible {
+  outline: 3px solid #94A3B8;
+  outline-offset: 3px;
+}
+
+/* Smooth status badge appearance */
+.order-card .status:hover {
+  transform: scale(1.04);
+}

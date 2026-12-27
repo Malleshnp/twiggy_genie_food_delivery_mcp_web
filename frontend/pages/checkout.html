@@ -15,11 +15,7 @@
 <section id="cartPage">
 <header class="topbar"><a href="restaurants.html">←</a><b>Back</b></header>
 <h1>Your Cart</h1><p class="muted">Review your items before checkout.</p>
-<div class="panel">
-  <label for="cartRestaurantSelect"><b>Choose restaurant</b></label>
-  <select id="cartRestaurantSelect" style="width:100%;padding:12px;margin-top:8px;">
-    <option value="">Loading restaurants...</option>
-  </select>
+
 </div>
 <div id="cartPageCartItems"></div>
 <article class="panel"><div class="row"><b>Order Summary</b><span id="cartSubtotal">₹269.00</span></div>
@@ -32,13 +28,7 @@
 <div class="progress"><i id="bar1" class="on"></i><i id="bar2"></i><i id="bar3"></i></div>
 
 <section class="step active" id="step1">
-<h1>Your Bag</h1><p class="muted">Review your order before continuing.</p>
-<div class="panel">
-  <label for="checkoutRestaurantSelect"><b>Choose restaurant</b></label>
-  <select id="checkoutRestaurantSelect" style="width:100%;padding:12px;margin-top:8px;">
-    <option value="">Loading restaurants...</option>
-  </select>
-</div>
+<p class="muted">Review your order before continuing.</p>
 <div id="checkoutCartItems"></div>
 
 <article class="panel">
@@ -63,7 +53,7 @@
 </section>
 
 <section class="step" id="step2">
-<h1>Delivery Details</h1><p class="muted">Where and when should we deliver your order?</p>
+<p class="muted">Where and when should we deliver your order?</p>
 <article class="panel"><h3>Delivery Address</h3>
 <div class="field"><label for="name">Full name *</label><input id="name" placeholder="Full name" autocomplete="name"></div>
 <div class="field"><label for="phone">Phone number *</label><input id="phone" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number"></div>
@@ -81,7 +71,7 @@
 </section>
 
 <section class="step" id="step3">
-<h1>Payment &amp; Review</h1><p class="muted">Review your order and choose how you want to pay.</p>
+<p class="muted">Review your order and choose how you want to pay.</p>
 <article class="panel"><p class="muted">Total payable amount</p><h2 class="green big" id="paymentTotal"></h2><p class="muted">Including taxes and charges</p></article>
 <article class="panel"><h3>Choose Payment Method</h3>
 <button class="pay selected" data-payment="UPI">📱 <span><b>UPI</b><small>Google Pay, PhonePe, Paytm</small></span><i></i></button>

@@ -1,10 +1,15 @@
 /**
  * Twiggy Genie — restaurant details: banner, menu with categories,
- * veg-only filter, cart steppers with restaurant lock, sticky cart bar.
- */
+ * veg-only filter, multi-restaurant cart steppers, sticky cart bar.*/
 'use strict';
 
-let RD = { restaurant: null, cart: null, vegOnly: false, activeCat: null };
+let RD = {
+  restaurant: null,
+  cart: null,
+  allCarts: [],
+  vegOnly: false,
+  activeCat: null
+};
 
 function getCart() { return storage.get(CONFIG.CART_KEY, { restaurantId: null, items: {} }); }
 function saveCart(c) { storage.set(CONFIG.CART_KEY, c); updateCartBadge(); }
@@ -25,63 +30,90 @@ function groupedMenu(r) {
 }
 
 
+
 async function loadRestaurantCart() {
   try {
     const response = await api.get('/cart');
     const data = response?.data ?? response ?? {};
+    const carts = Array.isArray(data.carts) ? data.carts : [];
+    RD.allCarts = carts;
+
+    // Load only the current restaurant's cart into its menu.
+    const currentCart = carts.find(
+      (cart) =>
+        String(cart.restaurant_id) === String(RD.restaurant?.id)
+    );
 
     RD.cart = {
-      restaurantId: data.restaurant_id || null,
+      restaurantId: currentCart?.restaurant_id || null,
       items: Object.fromEntries(
-        (data.items || []).map((line) => [
+        (currentCart?.items || []).map((line) => [
           String(line.menu_item_id),
           Number(line.quantity)
         ])
       )
     };
 
-    saveCart(RD.cart);
+    // Store all restaurant items locally for the global cart badge.
+    const allItems = {};
+
+    carts.forEach((cart) => {
+      (cart.items || []).forEach((line) => {
+        allItems[String(line.menu_item_id)] = Number(line.quantity);
+      });
+    });
+
+    saveCart({
+      restaurantId: null,
+      items: allItems
+    });
+
   } catch (error) {
     console.warn('Could not load database cart:', error);
-    RD.cart = getCart();
+
+    RD.cart = {
+      restaurantId: null,
+      items: {}
+    };
   }
 }
 
 
 
-async function addToCart(itemId, qty) {
+
+async function addToCart(itemId, qty, button = null) {
   const r = RD.restaurant;
   const item = flatMenuItems(r).find(
     (i) => String(i.id) === String(itemId)
   );
 
-  if (!item) return;
+  if (!r || !item) {
+    console.error('Restaurant or menu item not found:', itemId);
+    return;
+  }
+
+  const originalText = button?.textContent;
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Adding...';
+  }
 
   try {
+    // Read all restaurant carts.
     let response = await api.get('/cart');
     let data = response?.data ?? response ?? {};
+    let carts = Array.isArray(data.carts) ? data.carts : [];
 
-    // If the cart belongs to another restaurant, ask before clearing it.
-    if (
-      data.restaurant_id &&
-      String(data.restaurant_id) !== String(r.id) &&
-      Array.isArray(data.items) &&
-      data.items.length
-    ) {
-      const yes = await confirmDialog(
-        'Your cart contains items from another restaurant. Clear it and continue?'
-      );
+    const currentCart = carts.find(
+      (cart) => String(cart.restaurant_id) === String(r.id)
+    );
 
-      if (!yes) return;
-
-      await api.delete('/cart');
-      data = { restaurant_id: null, items: [] };
-    }
-
-    const existing = (data.items || []).find(
+    const existing = (currentCart?.items || []).find(
       (line) => String(line.menu_item_id) === String(itemId)
     );
 
+    // Update only this menu item. Never clear other restaurant carts.
     if (qty <= 0) {
       if (existing) {
         await api.delete('/cart/items/' + itemId);
@@ -97,52 +129,110 @@ async function addToCart(itemId, qty) {
       });
     }
 
-    // Reload the authoritative cart from the backend.
+    // Reload all carts from the backend.
     response = await api.get('/cart');
     data = response?.data ?? response ?? {};
+    carts = Array.isArray(data.carts) ? data.carts : [];
 
+    const updatedCart = carts.find(
+      (cart) => String(cart.restaurant_id) === String(r.id)
+    );
+
+    // Current restaurant's items for menu quantity controls.
     RD.cart = {
-      restaurantId: data.restaurant_id || null,
+      restaurantId: updatedCart?.restaurant_id || null,
       items: Object.fromEntries(
-        (data.items || []).map((line) => [
+        (updatedCart?.items || []).map((line) => [
           String(line.menu_item_id),
           Number(line.quantity)
         ])
       )
     };
+    carts = Array.isArray(data.carts) ? data.carts : [];
+    RD.allCarts = carts;
 
-    saveCart(RD.cart);
+    // Keep an aggregate local cart for the global cart badge.
+    const allItems = {};
+
+    carts.forEach((cart) => {
+      (cart.items || []).forEach((line) => {
+        allItems[String(line.menu_item_id)] = Number(line.quantity);
+      });
+    });
+
+    saveCart({
+      restaurantId: null,
+      items: allItems
+    });
+
+    if (qty > 0) {
+      RD.justAddedItemId = String(itemId);
+    }
+
     renderMenu();
     renderCartBar();
+
+    if (qty > 0) {
+      setTimeout(() => {
+        if (RD.justAddedItemId === String(itemId)) {
+          RD.justAddedItemId = null;
+          renderMenu();
+        }
+      }, 1800);
+    }
 
   } catch (error) {
     console.error('Cart update failed:', error);
     alert(error.message || 'Could not update cart. Please try again.');
+  } finally {
+    if (button?.isConnected) {
+      button.disabled = false;
+      button.textContent = originalText || 'ADD';
+    }
   }
 }
 
 
+
 function stepperHtml(item) {
   const qty = RD.cart.items[item.id] || 0;
-  if (!RD.restaurant.isOpen) return `<button type="button" class="btn btn-ghost btn-sm" disabled>Closed</button>`;
-  if (item.available === false || item.is_available === false) return `<button type="button" class="btn btn-ghost btn-sm" disabled>Sold out</button>`;
-  if (!qty) return `<button type="button" class="btn btn-outline btn-sm" data-add="${esc(item.id)}">ADD</button>`;
+
+  if (!RD.restaurant.isOpen) {
+    return `<button type="button" class="btn btn-ghost btn-sm" disabled>Closed</button>`;
+  }
+
+  if (item.available === false || item.is_available === false) {
+    return `<button type="button" class="btn btn-ghost btn-sm" disabled>Sold out</button>`;
+  }
+
+  if (!qty) {
+    return `<button type="button" class="btn btn-outline btn-sm" data-add="${esc(item.id)}">ADD</button>`;
+  }
+
   return `
     <div class="stepper" role="group" aria-label="Quantity for ${esc(item.name)}">
       <button type="button" data-dec="${esc(item.id)}" aria-label="Decrease quantity">−</button>
       <span aria-live="polite">${qty}</span>
       <button type="button" data-inc="${esc(item.id)}" aria-label="Increase quantity">+</button>
-    </div>`;
+    </div>
+    ${
+      RD.justAddedItemId === String(item.id)
+        ? '<span class="cart-added-feedback" role="status">✓ Added to cart</span>'
+        : ''
+    }`;
 }
+
 
 function menuItemRow(item) {
   const isVeg = item.veg ?? item.is_veg;
   const avail = item.available ?? item.is_available ?? true;
+
   return `
     <div class="menu-item">
       <div class="mi-info">
         <div class="mi-top">
-          <span class="veg-mark ${isVeg ? 'veg' : 'nonveg'}" title="${isVeg ? 'Vegetarian' : 'Non-vegetarian'}"></span>
+          <span class="veg-mark ${isVeg ? 'veg' : 'nonveg'}"
+                title="${isVeg ? 'Vegetarian' : 'Non-vegetarian'}"></span>
           <h4>${esc(item.name)}</h4>
           ${item.bestseller ? '<span class="badge badge-gold">Bestseller</span>' : ''}
           ${item.spicy ? '<span class="badge badge-red">Spicy</span>' : ''}
@@ -155,8 +245,8 @@ function menuItemRow(item) {
     </div>`;
 }
 
+
 function renderMenu() {
-  RD.cart = getCart();
   const r = RD.restaurant;
   const groups = groupedMenu(r)
     .map((c) => ({
@@ -184,25 +274,58 @@ function renderMenu() {
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
 
-  $$('[data-add]').forEach((b) => b.addEventListener('click', () => addToCart(b.dataset.add, 1)));
+  $$('[data-add]').forEach((b) =>
+  b.addEventListener('click', () => addToCart(b.dataset.add, 1, b))
+);
   $$('[data-inc]').forEach((b) => b.addEventListener('click', () => addToCart(b.dataset.inc, (RD.cart.items[b.dataset.inc] || 0) + 1)));
   $$('[data-dec]').forEach((b) => b.addEventListener('click', () => addToCart(b.dataset.dec, (RD.cart.items[b.dataset.dec] || 0) - 1)));
 }
 
+
 function renderCartBar() {
   const bar = $('#cartBar');
-  const n = cartCount();
-  if (!n || String(RD.cart.restaurantId) !== String(RD.restaurant.id)) { bar.classList.remove('show'); return; }
-  const items = flatMenuItems(RD.restaurant);
-  const subtotal = Object.entries(RD.cart.items).reduce((s, [id, q]) => {
-    const item = items.find((i) => String(i.id) === String(id));
-    return s + (item ? item.price * q : 0);
-  }, 0);
+  if (!bar) return;
+
+  const carts = RD.allCarts || [];
+
+  let totalItems = 0;
+  let subtotal = 0;
+
+  carts.forEach((cart) => {
+    (cart.items || []).forEach((line) => {
+      const quantity = Number(line.quantity) || 0;
+      const price = Number(line.menu_item?.price) || 0;
+
+      totalItems += quantity;
+      subtotal += price * quantity;
+    });
+  });
+
+  if (!totalItems) {
+    bar.classList.remove('show');
+    return;
+  }
+
+  const restaurantCount = carts.filter(
+    (cart) => (cart.items || []).length > 0
+  ).length;
+
   bar.innerHTML = `
-    <div class="cb-left"><strong>${n} item${n > 1 ? 's' : ''}</strong> · ${formatINR(subtotal)} <small class="muted">(plus taxes)</small></div>
-    <a class="btn btn-primary btn-sm" href="checkout.html">Proceed to Checkout →</a>`;
+    <div class="cb-left">
+      <strong>${totalItems} item${totalItems !== 1 ? 's' : ''}</strong>
+      · ${formatINR(subtotal)}
+      <small class="muted">
+        (${restaurantCount} restaurant${restaurantCount !== 1 ? 's' : ''})
+      </small>
+    </div>
+    <a class="btn btn-primary btn-sm" href="checkout.html">
+      Proceed to Checkout →
+    </a>
+  `;
+
   bar.classList.add('show');
 }
+
 
 async function initRestaurantDetails() {
   const id = new URLSearchParams(location.search).get('id');

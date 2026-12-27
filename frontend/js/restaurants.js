@@ -73,62 +73,7 @@ function normalizeRestaurant(r) {
   };
 }
 
-async function loadCuisines() {
-  const res = await api.get('/restaurants');
-  const payload = res?.data ?? res;
-  const list = Array.isArray(payload) ? payload : (payload?.restaurants || []);
-  const set = new Set();
-  list.map(normalizeRestaurant).forEach((r) => r.cuisines.forEach((c) => set.add(c)));
-  const chips = ['<button type="button" class="chip active" data-cuisine="">All</button>']
-    .concat([...set].sort().map((c) => `<button type="button" class="chip" data-cuisine="${esc(c)}">${esc(c)}</button>`));
-  $('#cuisineChips').innerHTML = chips.join('');
-  $$('#cuisineChips .chip').forEach((ch) => ch.addEventListener('click', () => {
-    state.cuisine = ch.dataset.cuisine;
-    $$('#cuisineChips .chip').forEach((x) => x.classList.toggle('active', x === ch));
-    loadRestaurants();
-  }));
-}
 
-async function loadRestaurants() {
-  const grid = $('#restGrid');
-  grid.innerHTML = Array.from({ length: 6 }, skeletonCard).join('');
-  try {
-    const params = {};
-    if (state.q) params.q = state.q;
-    if (state.cuisine) params.cuisine = state.cuisine;
-    if (state.veg) params.veg = 'true';
-    if (state.open) params.open = 'true';
-    if (state.sort) params.sort = state.sort;
-    if (state.minPrice !== '') params.min_price = state.minPrice;
-    if (state.maxPrice !== '') params.max_price = state.maxPrice;
-    if (state.minRating !== '') params.min_rating = state.minRating;
-
-    const res = await api.get('/restaurants', params);
-    const payload = res?.data ?? res;
-    const rawList = Array.isArray(payload) ? payload : (payload?.restaurants || []);
-    const list = rawList.map(normalizeRestaurant);
-
-    $('#resultCount').textContent = `${list.length} place${list.length === 1 ? '' : 's'} near you`;
-    if (!list.length) {
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
-        <div class="empty-ico">🔍</div><h3>No matches found</h3>
-        <p class="muted">Try a different search term or clear the filters.</p>
-        <button type="button" class="btn btn-primary" id="clearFilters">Clear filters</button></div>`;
-      $('#clearFilters').addEventListener('click', () => {
-        Object.assign(state, { q: '', cuisine: '', veg: false, open: false, sort: 'popular' });
-        $('#searchInput').value = '';
-        $('#vegToggle').checked = false;
-        $('#openToggle').checked = false;
-        $$('#cuisineChips .chip').forEach((x, i) => x.classList.toggle('active', i === 0));
-        loadRestaurants();
-      });
-      return;
-    }
-    grid.innerHTML = list.map(restaurantCard).join('');
-  } catch (err) {
-    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-ico">⚠️</div><h3>Something went wrong</h3><p class="muted">${esc(err.message)}</p></div>`;
-  }
-}
 
 function initRestaurantsPage() {
   const params = new URLSearchParams(location.search);
@@ -139,12 +84,7 @@ function initRestaurantsPage() {
   $('#searchInput').value = state.q;
   $('#vegToggle').checked = state.veg;
 
-  loadCuisines().then(() => {
-    if (state.cuisine) {
-      $$('#cuisineChips .chip').forEach((x) => x.classList.toggle('active', x.dataset.cuisine === state.cuisine));
-    }
-    loadRestaurants();
-  });
+  loadRestaurants(true);
 
   // =====================================
 // FILTER POPUP FUNCTIONALITY
@@ -224,43 +164,45 @@ maxPriceSlider?.addEventListener('input', updateCostDisplay);
 
 // Apply filters
 applyFiltersBtn?.addEventListener('click', () => {
-
     const selectedSort = document.querySelector(
         'input[name="popupSort"]:checked'
     );
 
     state.sort = selectedSort?.value || 'popular';
-    state.minRating = ratingSlider.value;
-    state.maxPrice = maxPriceSlider.value;
+    state.minRating = ratingSlider?.value ?? '1';
+    state.minPrice = minPriceSlider?.value ?? '0';
+    state.maxPrice = maxPriceSlider?.value ?? '15000';
 
-    selectedSortText.textContent =
-        selectedSort?.parentElement.querySelector('span').textContent
-        || 'Popularity';
+    if (selectedSortText) {
+        selectedSortText.textContent =
+            selectedSort?.parentElement.querySelector('span')?.textContent
+            || 'Popularity';
+    }
 
     closeFilters();
     loadRestaurants(true);
 });
 
 // Clear all
-resetFiltersBtn?.addEventListener('click', () => {
-
+    resetFiltersBtn?.addEventListener('click', () => {
     state.sort = 'popular';
     state.minRating = '1';
     state.minPrice = '0';
     state.maxPrice = '15000';
 
-    document.querySelector(
+    const popularSort = document.querySelector(
         'input[name="popupSort"][value="popular"]'
-    ).checked = true;
+    );
 
-    ratingSlider.value = 1;
-    maxPriceSlider.value = 15000;
+    if (popularSort) popularSort.checked = true;
+    if (ratingSlider) ratingSlider.value = 1;
+    if (minPriceSlider) minPriceSlider.value = 0;
+    if (maxPriceSlider) maxPriceSlider.value = 15000;
 
-    ratingValue.textContent = 'Any';
-    selectedSortText.textContent = 'Popularity';
+    if (ratingValue) ratingValue.textContent = 'Any';
+    if (selectedSortText) selectedSortText.textContent = 'Popularity';
 
     updateCostDisplay();
-
     loadRestaurants(true);
 });
 
@@ -314,6 +256,14 @@ async function loadRestaurants(reset = true) {
     if (state.veg) params.veg = 'true';
     if (state.open) params.open = 'true';
     if (state.sort) params.sort = state.sort;
+
+    if (state.minPrice !== '') params.min_price = state.minPrice;
+    if (state.maxPrice !== '' && Number(state.maxPrice) < 15000) {
+      params.max_price = state.maxPrice;
+    }
+    if (state.minRating !== '' && Number(state.minRating) > 1) {
+      params.min_rating = state.minRating;
+    }
 
     const res = await api.get('/restaurants', params);
     const payload = res?.data ?? res;

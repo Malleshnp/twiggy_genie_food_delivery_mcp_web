@@ -5,7 +5,7 @@
    ========================================================== */
 
 /* ---------------- CONFIGURATION ---------------- */
-
+console.log("TWIGGY RIDER JS FILE LOADED");
 const DEMO_MODE = false;
 
 const API_MODE = "rest"; // Connected to FastAPI backend
@@ -83,37 +83,52 @@ const state = {
 
 const DeliveryAPI = {
 
-  async getSession() {
-    if (DEMO_MODE) {
-      return {
-        user: { id: demoRider.id },
-        profile: demoRider
-      };
+  
+async getSession() {
+  if (DEMO_MODE) {
+    return {
+      user: { id: demoRider.id },
+      profile: demoRider
+    };
+  }
+
+  if (API_MODE === "rest") {
+    const response = await this.request("/auth/me");
+
+    // FastAPI returns { user: {...} }
+    const user = response?.user || response?.data?.user || response;
+
+    if (!user || !user.id || !user.role) {
+      throw new Error("Invalid login session. Please log in again.");
     }
 
-    if (API_MODE === "rest") {
-      const data = await this.request("/auth/me");
-      if (data && data.user && data.profile) return data;
-      return { user: data, profile: data };
-    }
+    return {
+      user,
+      profile: user
+    };
+  }
 
-    if (!supabase) throw new Error("Supabase client is not configured.");
+  if (!supabase) {
+    throw new Error("Supabase client is not configured.");
+  }
 
-    const { data: { user }, error } =
-      await supabase.auth.getUser();
+  const { data: { user }, error } = await supabase.auth.getUser();
 
-    if (error || !user) throw new Error("Please log in.");
+  if (error || !user) {
+    throw new Error("Please log in.");
+  }
 
-    const { data: profile, error: profileError } =
-      await supabase.from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
+  const { data: profile, error: profileError } =
+    await supabase.from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .single();
 
-    if (profileError) throw profileError;
+  if (profileError) throw profileError;
 
-    return { user, profile };
-  },
+  return { user, profile };
+},
+
 
   async updateDuty(isOnline) {
     if (DEMO_MODE) {
@@ -813,9 +828,27 @@ async function updateAdditionalOrderStatus(orderId, newStatus) {
 
 async function initializeApp() {
   try {
+    console.log("[RIDER DEBUG] Initialization started");
+
     const session = await DeliveryAPI.getSession();
 
-    if (!session?.user || !["delivery_partner", "delivery"].includes(session.profile?.role)) {
+    console.log("[RIDER CHECK] Session:", session);
+    console.log("[RIDER CHECK] User:", session?.user);
+    console.log("[RIDER CHECK] User role:", session?.user?.role);
+    console.log("[RIDER CHECK] Profile role:", session?.profile?.role);
+
+    console.log("[RIDER DEBUG] Session:", session);
+    console.log("[RIDER DEBUG] User role:", session?.user?.role);
+    console.log("[RIDER DEBUG] Profile role:", session?.profile?.role);
+
+
+
+    if (
+      !session?.user ||
+      !["delivery_partner", "delivery"].includes(
+        session.user.role || session.profile?.role
+      )
+    ) {
       window.location.href = "login.html";
       return;
     }
@@ -840,10 +873,17 @@ async function initializeApp() {
         year: "numeric"
       });
 
+    console.log("[RIDER DEBUG] Loading completed orders");
+
     state.completedOrders = await DeliveryAPI.getCompletedOrders();
 
+    console.log("[RIDER DEBUG] Completed orders loaded:", state.completedOrders);
+
     renderAll();
+    console.log("[RIDER DEBUG] renderAll completed");
+
     bindEvents();
+    console.log("[RIDER DEBUG] bindEvents completed");
 
     if (DEMO_MODE) {
       state.availableOrders = await DeliveryAPI.getAvailableOrders();
@@ -852,21 +892,21 @@ async function initializeApp() {
       DeliveryAPI.subscribeToOrders(handleIncomingOrder);
     }
 
-  } catch (error) {
-    console.error("Twiggy Genie delivery initialization:", error);
+} catch (error) {
+    console.error("Twiggy Genie delivery initialization failed:", error);
+    console.error("[RIDER DEBUG] Actual error:", error?.message);
+    console.error("[RIDER DEBUG] Stack:", error?.stack);
+
     showToast(error.message || "Unable to load dashboard.");
 
-    const msg = String(error?.message || "").toLowerCase();
-    if (msg.includes("auth") || msg.includes("login") || msg.includes("token") || msg.includes("401")) {
-      window.location.href = "login.html";
-    }
+    // Do not redirect based on error-message keywords.
+    // Authentication and role validation are handled separately.
   }
-}
+} // Closes initializeApp()
 
 /* ==========================================================
    UI RENDERING
    ========================================================== */
-
 function renderAll() {
   renderHeader();
   renderSummary();
@@ -1779,8 +1819,9 @@ function bindEvents() {
 
   $("#confirmDelivery").addEventListener("click", confirmDelivered);
 
-  $("#generateDemoOrder").addEventListener("click", generateDemoOrder);
-
+  if (DEMO_MODE) {
+    $("#generateDemoOrder")?.addEventListener("click", generateDemoOrder);
+  }
   document.querySelectorAll(".tab").forEach(button => {
     button.addEventListener("click", () => {
       state.selectedTab = button.dataset.tab;
