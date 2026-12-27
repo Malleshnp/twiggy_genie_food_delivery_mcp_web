@@ -32,3 +32,4 @@ gunicorn
 pytest
 pytest-asyncio
 ruff
+google-genai
