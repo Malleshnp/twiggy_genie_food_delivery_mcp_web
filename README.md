@@ -37,6 +37,53 @@ Twiggy_genie/
 └── .gitignore                # Protects .env files, DBs, backups, venvs, and archives
 ```
 
+
+
+### MCP Architecture
+
+```mermaid
+
+flowchart TB
+    subgraph FRONTEND["1. FRONTEND"]
+        C[Customer Dashboard]
+        O[Owner Dashboard]
+        R[Delivery Partner Dashboard]
+    end
+
+    subgraph BACKEND["2. BACKEND"]
+        AUTH[Authentication and RBAC]
+        API[FastAPI REST APIs]
+        BL[Business Logic]
+    end
+
+    subgraph DATABASE["DATABASE"]
+        DB[(Supabase PostgreSQL)]
+        GEO[PostGIS]
+    end
+
+    subgraph MCP["3. MCP SERVER"]
+        OAUTH[OAuth 2.1 + PKCE]
+        TOOLS[MCP Tools]
+        HTTPX[HTTPX Backend Client]
+    end
+
+    AI[AI Assistant / MCP Client]
+
+    C --> AUTH
+    O --> AUTH
+    R --> AUTH
+    AUTH --> API
+    API --> BL
+    BL --> DB
+    DB --- GEO
+
+    AI --> OAUTH
+    OAUTH --> TOOLS
+    TOOLS --> HTTPX
+    HTTPX --> AUTH
+
+```
+
 ---
 
 ## Twiggy Genie – Order Lifecycle
