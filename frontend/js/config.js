@@ -16,7 +16,7 @@ const _API_BASE = (typeof window !== 'undefined' && window.location && window.lo
 const CONFIG = {
   APP_NAME: 'Twiggy Genie',
   APP_TAGLINE: 'Crave. Tap. Eat.',
-  API_BASE_URL: _API_BASE,
+  API_BASE_URL: 'https://twiggy-genie-food-delivery-mcp-web.onrender.com/api',
   MOCK_MODE: false,
   MOCK_LATENCY: [200, 550],          // simulated network latency (ms)
   TOKEN_KEY: 'fh_token',
