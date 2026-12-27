@@ -70,6 +70,8 @@ class CartItemQuantityIn(BaseModel):
 class MultiCheckoutIn(BaseModel):
     delivery_address: str = Field(min_length=5, max_length=1000)
     payment_method: str = "cod"
+    delivery_latitude: float | None = None
+    delivery_longitude: float | None = None
 
 class AddressCreateIn(BaseModel):
     label: str = Field(default="Home", max_length=50)
@@ -226,6 +228,8 @@ def order_json(o):
             "name": customer.name if customer else "Customer",
             "phone": customer.phone if customer else "",
             "address": o.delivery_address,
+            "lat": o.delivery_latitude,
+            "lng": o.delivery_longitude,
         },
         "restaurant": {
             "name": restaurant.name if restaurant else "Restaurant",
@@ -1101,6 +1105,8 @@ def create_order(
         customer_id=user.id,
         restaurant_id=restaurant.id,
         delivery_address=data.delivery_address,
+        delivery_latitude=data.delivery_latitude,
+        delivery_longitude=data.delivery_longitude,
         payment_method=data.payment_method,
         payment_status=(
             "PENDING"

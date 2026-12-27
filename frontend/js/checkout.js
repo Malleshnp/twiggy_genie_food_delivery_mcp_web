@@ -26,6 +26,9 @@ const state = {
   tip: 0,
   carts: [],
   selectedCartId: null,
+  deliveryLatitude: null,
+  deliveryLongitude: null,
+  deliveryLocationConfirmed: false,
 };
 
 const money = (value) =>
@@ -127,6 +130,119 @@ function getAddressText() {
   ].filter(Boolean).join(', ');
 }
 
+let deliveryMap = null;
+let deliveryMarker = null;
+
+function updateDeliveryCoordinates(lat, lng) {
+  state.deliveryLatitude = Number(lat);
+  state.deliveryLongitude = Number(lng);
+  state.deliveryLocationConfirmed = false;
+
+  const saveButton = $('saveDeliveryLocation');
+
+  if (saveButton) {
+    saveButton.style.display = 'block';
+    saveButton.disabled = false;
+    saveButton.textContent = 'Save Delivery Location';
+  }
+
+  setText(
+    'mapLocationStatus',
+    `Selected location: ${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}. Please save it.`
+  );
+}
+function saveDeliveryLocation() {
+  if (
+    state.deliveryLatitude === null ||
+    state.deliveryLongitude === null
+  ) {
+    setText('mapLocationStatus', 'Please select a location on the map first.');
+    return;
+  }
+
+  state.deliveryLocationConfirmed = true;
+
+  const button = $('saveDeliveryLocation');
+
+  if (button) {
+    button.textContent = '✓ Location Saved';
+    button.disabled = true;
+  }
+
+  setText(
+    'mapLocationStatus',
+    'Delivery location saved for this order.'
+  );
+}
+
+function openDeliveryMap() {
+  const status = $('mapLocationStatus');
+  const mapElement = $('deliveryMap');
+
+  if (!navigator.geolocation) {
+    setText('mapLocationStatus', 'GPS location is not supported by this browser.');
+    return;
+  }
+
+  setText('mapLocationStatus', 'Getting your current GPS location...');
+
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
+
+      mapElement.style.display = 'block';
+
+      if (!deliveryMap) {
+        deliveryMap = L.map('deliveryMap').setView([lat, lng], 17);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(deliveryMap);
+
+        deliveryMarker = L.marker([lat, lng], {
+          draggable: true
+        }).addTo(deliveryMap);
+
+        deliveryMarker.bindPopup('Your delivery location').openPopup();
+
+        deliveryMarker.on('dragend', () => {
+          const point = deliveryMarker.getLatLng();
+          updateDeliveryCoordinates(point.lat, point.lng);
+        });
+
+        deliveryMap.on('click', event => {
+          deliveryMarker.setLatLng(event.latlng);
+          updateDeliveryCoordinates(event.latlng.lat, event.latlng.lng);
+        });
+      } else {
+        deliveryMap.setView([lat, lng], 17);
+        deliveryMarker.setLatLng([lat, lng]);
+      }
+
+      updateDeliveryCoordinates(lat, lng);
+
+      setTimeout(() => deliveryMap.invalidateSize(), 200);
+    },
+    error => {
+      const messages = {
+        1: 'Location permission denied. Please allow location access in your browser.',
+        2: 'Your current location could not be determined.',
+        3: 'GPS request timed out. Please try again.'
+      };
+
+      setText(
+        'mapLocationStatus',
+        messages[error.code] || 'Unable to get your GPS location.'
+      );
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 0
+    }
+  );
+}
 /* -------------------- Load actual backend data -------------------- */
 
 async function loadCheckoutData() {
@@ -764,6 +880,12 @@ async function placeOrder() {
 
   const address = getAddressText();
 
+  // Map is optional. Use coordinates only if the customer saved the pin.
+  if (!state.deliveryLocationConfirmed) {
+    state.deliveryLatitude = null;
+    state.deliveryLongitude = null;
+  }
+
   if (!address || address.length < 5) {
     setText('paymentError', 'Please enter a valid delivery address.');
     showStep(2);
@@ -785,7 +907,9 @@ async function placeOrder() {
       '/orders/multi-checkout',
       {
         delivery_address: address,
-        payment_method: 'cod'
+        payment_method: 'cod',
+        delivery_latitude: state.deliveryLatitude,
+        delivery_longitude: state.deliveryLongitude
       }
     );
 
@@ -873,6 +997,8 @@ function bind(id, event, callback) {
 function bindCheckoutEvents() {
   bind('checkoutButton', 'click', openCheckout);
   bind('backButton', 'click', goBack);
+  bind('chooseOnMap', 'click', openDeliveryMap);
+  bind('saveDeliveryLocation', 'click', saveDeliveryLocation);
 
 
 

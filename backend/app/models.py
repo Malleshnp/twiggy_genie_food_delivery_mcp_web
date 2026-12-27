@@ -64,6 +64,7 @@ class Restaurant(Base):
     latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
 
+
 class MenuItem(Base):
     __tablename__ = "menu_items"
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
@@ -84,6 +85,8 @@ class Order(Base):
     delivery_partner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
     status: Mapped[str] = mapped_column(String(40), default="PLACED", index=True)
     delivery_address: Mapped[str] = mapped_column(Text)
+    delivery_latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    delivery_longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     payment_method: Mapped[str] = mapped_column(String(20), default="cod")
     payment_status: Mapped[str] = mapped_column(String(30), default="PENDING")
     subtotal: Mapped[Decimal] = mapped_column(Numeric(12, 2))
@@ -131,6 +134,8 @@ class UserAddress(Base):
     recipient_name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str] = mapped_column(String(30))
     address_text: Mapped[str] = mapped_column(Text)
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     is_default: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

@@ -4,6 +4,12 @@
 
     <title>Twiggy Genie | Checkout</title>
 
+
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/components.css">
     <link rel="stylesheet" href="../css/checkout.css">
@@ -60,7 +66,37 @@
 <div class="field"><label for="house">House / Flat / Building *</label><input id="house" placeholder="House or building"></div>
 <div class="field"><label for="area">Street / Area *</label><input id="area" placeholder="Street or area"></div>
 <div class="field"><label for="city">City *</label><input id="city" placeholder="City"></div>
-<div class="field"><label for="pin">PIN code *</label><input id="pin" maxlength="6" inputmode="numeric" placeholder="6-digit PIN code"></div></article>
+<div class="field">
+  <label for="pin">PIN code *</label>
+  <input
+    id="pin"
+    maxlength="6"
+    inputmode="numeric"
+    pattern="[0-9]{6}"
+    placeholder="6-digit PIN code"
+    autocomplete="postal-code"
+  >
+</div>
+<button type="button" class="secondary" id="chooseOnMap">
+  Choose Delivery Location on Map
+</button>
+
+<p id="mapLocationStatus" class="muted">
+  Your delivery location has not been selected on the map.
+</p>
+
+<div id="deliveryMap" style="display:none; height:320px; width:100%; margin-top:12px; border-radius:12px; overflow:hidden;"></div>
+
+<button
+  type="button"
+  class="primary"
+  id="saveDeliveryLocation"
+  style="display:none; margin-top:12px;"
+>
+  Save Delivery Location
+</button>
+
+</article>
 <article class="panel"><h3>Delivery Type</h3>
 <button class="choice selected" data-delivery="standard"><span><b>Standard Delivery</b><small>35–45 minutes</small></span><b>₹109</b></button>
 <button class="choice" data-delivery="express"><span><b>Express Delivery</b><small>20–30 minutes</small></span><b>₹149</b></button></article>
@@ -104,4 +140,5 @@
 <script src="../js/api.js"></script>
 <script src="../js/auth.js"></script>
 <script src="../js/checkout.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </body></html>
