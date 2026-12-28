@@ -1,6 +1,5 @@
-
 {
-  "client_id": "https://raw.githubusercontent.com/Malleshnp/twiggy_genie_food_delivery_mcp_web/refs/heads/main/client-metadata.json",
+  "client_id": "https://twiggy-genie-food-delivery-mcp.onrender.com/client-metadata.json",
   "client_name": "Twiggy Genie CIMD Test Client",
   "redirect_uris": [
     "http://localhost:8100/oauth/callback"
