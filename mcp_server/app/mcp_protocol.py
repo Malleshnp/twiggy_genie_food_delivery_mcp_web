@@ -6,6 +6,7 @@ from httpcore import request
 from sqlalchemy.orm import Session
 from .database import get_db
 from . import models
+from .config import MCP_ENDPOINT
 
 from datetime import datetime, timezone
 from .security import sha256_hex, decrypt_backend_token
@@ -19,8 +20,7 @@ _sessions = set()  # in-memory; production: Redis
 
 def _www_auth_header() -> str:
     from .config import MCP_BASE_URL
-    return f'Bearer resource_metadata="{MCP_BASE_URL}/.well-known/oauth-protected-resource"'
-
+    return f'Bearer resource_metadata="{MCP_BASE_URL}/.well-known/oauth-protected-resource/mcp"'
 
 def _jsonrpc_error(id_, code, message):
     return JSONResponse(status_code=200, content={
@@ -65,6 +65,13 @@ def _extract_auth(request: Request, db: Session):
             detail="Invalid, expired, or revoked MCP access token",
             headers={"WWW-Authenticate": _www_auth_header()},
         )
+    # Enforce OAuth resource/audience binding
+    if not grant.resource or grant.resource != MCP_ENDPOINT:
+        raise HTTPException(
+            status_code=401,
+            detail="Access token is not valid for this MCP resource",
+            headers={"WWW-Authenticate": _www_auth_header()},
+        )
 
     try:
         backend_token = decrypt_backend_token(
@@ -102,23 +109,63 @@ async def mcp_endpoint(request: Request, db: Session = Depends(get_db)):
     req_id = body.get("id")
 
     if method == "initialize":
+        try:
+            _extract_auth(request, db)
+        except HTTPException as e:
+            return JSONResponse(
+                status_code=e.status_code,
+                content={
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "error": {"code": -32001, "message": e.detail},
+                },
+                headers=e.headers or {},
+            )
+
         client_ver = params.get("protocolVersion")
-        negotiated = client_ver if client_ver in SUPPORTED_PROTOCOLS else "2025-03-26"
+        negotiated = (
+            client_ver
+            if client_ver in SUPPORTED_PROTOCOLS
+            else "2025-03-26"
+        )
+
         sid = _secrets.token_urlsafe(24)
-        _sessions.add(sid)
+
+        auth_header = request.headers.get("authorization", "")
+        access_token = auth_header.split(" ", 1)[1].strip()
+        _sessions[sid] = sha256_hex(access_token)
+
         resp = JSONResponse(content={
-            "jsonrpc": "2.0", "id": req_id,
+            "jsonrpc": "2.0",
+            "id": req_id,
             "result": {
                 "protocolVersion": negotiated,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "foodapp-mcp", "version": "1.0.0"},
+                "serverInfo": {
+                    "name": "twiggy-genie-mcp",
+                    "version": "1.0.0",
+                },
             },
         })
+
         resp.headers["Mcp-Session-Id"] = sid
         return resp
 
     if method == "notifications/initialized":
-        return JSONResponse(status_code=202, content={})
+        try:
+            _extract_auth(request, db)
+        except HTTPException as e:
+            return JSONResponse(
+                status_code=e.status_code,
+                content={
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "error": {"code": -32001, "message": e.detail},
+                },
+                headers=e.headers or {},
+            )
+
+        return Response(status_code=202)
 
     try:
         user_id, backend_token, scopes = _extract_auth(request, db)

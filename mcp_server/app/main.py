@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy.orm import Session
 from .database import engine, Base, get_db
 from . import models, oauth, mcp_protocol
@@ -41,6 +41,27 @@ def mcp_metadata():
         "auth": "oauth2.1_pkce",
     }
 
+@app.get("/client-metadata.json", include_in_schema=False)
+def client_metadata():
+    metadata_url = (
+        f"{MCP_BASE_URL.rstrip('/')}/client-metadata.json"
+    )
+
+    return JSONResponse(
+        content={
+            "client_id": metadata_url,
+            "client_name": "Twiggy Genie CIMD Test Client",
+            "redirect_uris": [
+                "http://localhost:8100/oauth/callback"
+            ],
+            "token_endpoint_auth_method": "none",
+            "grant_types": ["authorization_code"],
+            "response_types": ["code"],
+            "scope": "mcp:read mcp:write"
+        }
+    )
+
+@app.get("/.well-known/oauth-protected-resource/mcp")
 @app.get("/.well-known/oauth-protected-resource")
 def oauth_protected_resource():
     from .config import MCP_BASE_URL, MCP_ENDPOINT
@@ -58,14 +79,18 @@ def oauth_authorization_server_metadata():
         "authorization_endpoint": f"{MCP_BASE_URL}/oauth/authorize",
         "token_endpoint": f"{MCP_BASE_URL}/oauth/token",
         "revocation_endpoint": f"{MCP_BASE_URL}/oauth/revoke",
+
         "response_types_supported": ["code"],
         "grant_types_supported": ["authorization_code"],
-        "token_endpoint_auth_methods_supported": [
-            "none",
-            "client_secret_post"
-        ],
+
+        # Public clients: no client secret
+        "token_endpoint_auth_methods_supported": ["none"],
+
         "code_challenge_methods_supported": ["S256"],
         "scopes_supported": ["mcp:read", "mcp:write"],
+
+        # CIMD support
+        "client_id_metadata_document_supported": True,
     }
 
 @app.get("/mcp/connect-info")

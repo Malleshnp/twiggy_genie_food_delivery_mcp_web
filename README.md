@@ -4,7 +4,7 @@
 
 ---
 
-## Project Structure
+## 1. Project Structure
 
 ```text
 Twiggy_genie/
@@ -86,7 +86,7 @@ flowchart TB
 
 ---
 
-## Twiggy Genie – Order Lifecycle
+## 2. Twiggy Genie – Order Lifecycle
 
 1. **Customer Places an Order**
    - Customer browses restaurants, selects food items, reviews the cart, enters delivery details, and submits checkout.

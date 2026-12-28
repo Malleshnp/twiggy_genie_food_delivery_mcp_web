@@ -68,7 +68,7 @@ class Order(Base):
         UniqueConstraint(
             "user_id",
             "idempotency_key",
-            name="uq_orders_user_idempotency_key"
+            name="uq_order_user_idem"
         ),
     )
     idempotency_key = Column(String(128), nullable=True)
@@ -100,8 +100,9 @@ class OAuthCode(Base):
     id = Column(Integer, primary_key=True)
     code_hash = Column(String(128), unique=True, nullable=False, index=True)
     user_id = Column(Integer, nullable=False)
-    client_id = Column(String(100), nullable=False)
-    redirect_uri = Column(String(300), nullable=False)
+    client_id = Column(String(2048), nullable=False)
+    resource = Column(String(2048), nullable=True)
+    redirect_uri = Column(String(2048), nullable=False)
     code_challenge = Column(String(200), nullable=False)
     scopes = Column(String(200), default="mcp:read mcp:write")
     used = Column(Boolean, default=False)
@@ -134,6 +135,8 @@ class OAuthPendingCredential(Base):
     id = Column(Integer, primary_key=True, index=True)
     code_hash = Column(String(64), unique=True, nullable=False, index=True)
     user_id = Column(Integer, nullable=False, index=True)
+    client_id = Column(String(2048), nullable=True)
+    resource = Column(String(2048), nullable=True)
     encrypted_backend_token = Column(Text, nullable=False)
     scopes = Column(String(500), nullable=False, default="mcp:read")
     expires_at = Column(DateTime, nullable=False)
@@ -146,6 +149,8 @@ class MCPAccessGrant(Base):
     id = Column(Integer, primary_key=True, index=True)
     token_hash = Column(String(64), unique=True, nullable=False, index=True)
     user_id = Column(Integer, nullable=False, index=True)
+    client_id = Column(String(2048), nullable=True)
+    resource = Column(String(2048), nullable=True)
     scopes = Column(String(500), nullable=False, default="mcp:read")
     encrypted_backend_token = Column(Text, nullable=False)
     expires_at = Column(DateTime, nullable=False)
