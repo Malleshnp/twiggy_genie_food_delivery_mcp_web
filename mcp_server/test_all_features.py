@@ -1,9 +1,14 @@
-import base64, hashlib, secrets, json, time
+﻿import base64, hashlib, secrets, json, time
 import httpx
 import uuid
+from html.parser import HTMLParser
+from urllib.parse import urlparse, parse_qs
 
 BASE = "http://localhost:8100"
 REDIRECT = f"{BASE}/oauth/callback"
+CLIENT_ID = "https://twiggy-genie-food-delivery-mcp.onrender.com/client-metadata.json"
+RESOURCE = f"{BASE}/mcp"
+SCOPE = "mcp:read mcp:write"
 
 test_idempotency_key = f"feat-{uuid.uuid4().hex}"
 
@@ -12,24 +17,93 @@ def pkce():
     c = base64.urlsafe_b64encode(hashlib.sha256(v.encode()).digest()).rstrip(b"=").decode()
     return v, c
 
+class CSRFParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.csrf_token = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "input":
+            fields = dict(attrs)
+            if fields.get("name") == "csrf_token":
+                self.csrf_token = fields.get("value")
+
+
 def get_token(client, email, password):
     verifier, challenge = pkce()
-    r = client.post(f"{BASE}/oauth/authorize", data={
-        "email": email, "password": password,
-        "response_type": "code", "client_id": "foodapp-mcp",
-        "redirect_uri": REDIRECT, "code_challenge": challenge,
-        "code_challenge_method": "S256", "scope": "mcp:read mcp:write", "state": "t",
-    })
-    assert r.status_code == 302, f"authorize failed: {r.status_code} {r.text}"
-    code = r.headers["location"].split("code=")[1].split("&")[0]
-    t = client.post(f"{BASE}/oauth/token", data={
-        "grant_type": "authorization_code", "code": code,
-        "redirect_uri": REDIRECT, "client_id": "foodapp-mcp",
-        "code_verifier": verifier,
-    })
-    assert t.status_code == 200, f"token failed: {t.status_code} {t.text}"
-    return t.json()["access_token"]
+    state = secrets.token_urlsafe(16)
 
+    oauth_params = {
+        "response_type": "code",
+        "client_id": CLIENT_ID,
+        "redirect_uri": REDIRECT,
+        "code_challenge": challenge,
+        "code_challenge_method": "S256",
+        "state": state,
+        "scope": SCOPE,
+        "resource": RESOURCE,
+    }
+
+    # 1. GET authorization page and obtain CSRF cookie/token
+    r = client.get(f"{BASE}/oauth/authorize", params=oauth_params)
+    assert r.status_code == 200, (
+        f"authorization page failed: {r.status_code} {r.text}"
+    )
+
+    parser = CSRFParser()
+    parser.feed(r.text)
+
+    csrf_token = parser.csrf_token
+    assert csrf_token, "CSRF token not found in authorization page"
+
+    assert client.cookies.get("oauth_csrf"), "OAuth CSRF cookie missing"
+
+    # 2. POST credentials with CSRF and OAuth parameters
+    authorize_data = {
+        **oauth_params,
+        "email": email,
+        "password": password,
+        "csrf_token": csrf_token,
+    }
+
+    r = client.post(
+        f"{BASE}/oauth/authorize",
+        data=authorize_data,
+    )
+
+    assert r.status_code == 302, (
+        f"authorize failed: {r.status_code} {r.text}"
+    )
+
+    # 3. Extract authorization code
+    location = r.headers.get("location")
+    assert location, "Authorization redirect missing"
+
+    query = parse_qs(urlparse(location).query)
+    code = query.get("code", [None])[0]
+    returned_state = query.get("state", [None])[0]
+
+    assert code, f"Authorization code missing: {location}"
+    assert returned_state == state, "OAuth state mismatch"
+
+    # 4. Exchange authorization code for access token
+    t = client.post(
+        f"{BASE}/oauth/token",
+        data={
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": REDIRECT,
+            "client_id": CLIENT_ID,
+            "code_verifier": verifier,
+            "resource": RESOURCE,
+        },
+    )
+
+    assert t.status_code == 200, (
+        f"token exchange failed: {t.status_code} {t.text}"
+    )
+
+    return t.json()["access_token"]
 def rpc(client, headers, method, params=None):
     r = client.post(f"{BASE}/mcp", headers=headers, json={
         "jsonrpc": "2.0", "id": 1, "method": method, "params": params or {},
@@ -137,7 +211,7 @@ def main():
     print("   PASS")
 
     print("12. server-side price re-check")
-    # Try to pass bogus total/price — schema doesn't allow, so just confirm total equals server calc
+    # Try to pass bogus total/price â€” schema doesn't allow, so just confirm total equals server calc
     track = call(c, H, "track_order", {"order_id": order_id})
     assert track["ok"] and track["total"] == second["total"], (track, second)
     print(f"   PASS -> total={track['total']}")
@@ -188,4 +262,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
