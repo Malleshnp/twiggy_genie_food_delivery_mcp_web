@@ -1,4 +1,4 @@
-ÃƒÂ¯Ã‚Â»Ã‚Â¿"""add CIMD resource bindings
+"""add CIMD resource bindings
 
 Revision ID: 151bd21510b4
 Revises: cbee3597515a
