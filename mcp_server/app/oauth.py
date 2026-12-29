@@ -4,6 +4,9 @@ import html
 import re
 import secrets
 import httpx
+import logging
+
+logger = logging.getLogger(__name__)
 
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
@@ -286,9 +289,10 @@ async def authorize_submit(
         db.commit()
     except Exception:
         db.rollback()
+        logger.exception("Failed to create OAuth authorization grant")
         raise HTTPException(
-            500,
-            "Could not create authorization grant."
+            status_code=500,
+            detail="Could not create authorization grant."
         )
 
     params = {"code": code}
