@@ -15,7 +15,7 @@ from . import tools
 router = APIRouter()
 
 SUPPORTED_PROTOCOLS = {"2024-11-05", "2025-03-26", "2025-06-18"}
-_sessions = set()  # in-memory; production: Redis
+_sessions = {}  # session_id -> token hash # in-memory; production: Redis
 
 
 def _www_auth_header() -> str:
